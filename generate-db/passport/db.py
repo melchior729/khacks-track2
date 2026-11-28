@@ -16,7 +16,7 @@ def default_data_dir() -> Path:
 
 
 def default_db_path(data_dir: Path) -> Path:
-    return Path(os.environ.get("PASSPORT_DB", REPO_ROOT / "amb230_passport.db"))
+    return Path(os.environ.get("PASSPORT_DB", REPO_ROOT / "amb230_passport.sqlite"))
 
 
 def connect(db_path: Path | str) -> sqlite3.Connection:

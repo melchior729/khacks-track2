@@ -34,7 +34,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="passport", description="AMB-230 product passport database")
     p.add_argument("--data-dir", type=Path, default=default_data_dir(),
                    help="dir containing Avonbrook/ (env PASSPORT_DATA_DIR; default <repo>/data)")
-    p.add_argument("--db", type=Path, help="SQLite file (env PASSPORT_DB; default <repo>/amb230_passport.db)")
+    p.add_argument("--db", type=Path, help="SQLite file (env PASSPORT_DB; default <repo>/amb230_passport.sqlite)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("init", help="create the schema")

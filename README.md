@@ -4,7 +4,7 @@ SQLite database for the AMB-230 Digital Product Passport demo (K-Dub Hacks 2026)
 Avonbrook Precision Works (Example) Inc. dataset. All companies, people and documents in the dataset are fictitious.
 
 ```
-amb230_passport.db   ready-to-use database (preloaded state, before the live demo imports)
+amb230_passport.sqlite   ready-to-use database (preloaded state, before the live demo imports)
 data/Avonbrook/      original event files; every DB row cites one of them
 generate-db/         schema + importer that builds the DB from data/
 ```
@@ -23,7 +23,7 @@ Useful views: `evidence_panel` (claims with a "file — locator" label) and `cla
 ```
 cd generate-db
 pip install -r requirements.txt
-python -m passport preload          # writes ../amb230_passport.db from ../data
+python -m passport preload          # writes ../amb230_passport.sqlite from ../data
 ```
 
 ## Demo flow
