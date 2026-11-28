@@ -1,0 +1,51 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Avonbrook Example//Calendar//EN
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VTIMEZONE
+TZID:America/Toronto
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0400
+TZNAME:EDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0400
+TZOFFSETTO:-0500
+TZNAME:EST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:mr-2026-06-25-ab41c9@avonbrook.fabieworks.com
+DTSTAMP:20260610T142200Z
+DTSTART;TZID=America/Toronto:20260625T140000
+DTEND;TZID=America/Toronto:20260625T153000
+SUMMARY:Management Review 2026
+ORGANIZER;CN=Teresa Lindgren:mailto:t.lindgren@avonbrook.fabieworks.com
+ATTENDEE;CN=Meg Halvorsen;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=T
+ RUE:mailto:m.halvorsen@avonbrook.fabieworks.com
+ATTENDEE;CN=Raj Dhaliwal;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TR
+ UE:mailto:r.dhaliwal@avonbrook.fabieworks.com
+ATTENDEE;CN=Paul Beaudry;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TR
+ UE:mailto:p.beaudry@avonbrook.fabieworks.com
+LOCATION:Boardroom (office mezzanine)
+DESCRIPTION:Management review 2026 (ISO 9001 clause 9.3 Management review).
+ \nAgenda to follow. Please bring: customer feedback (Harrowgate audit 2026
+ -06-18)\, on-time delivery\, NCRs\, supplier issues.\n- Teresa\n\nFictitio
+ us company created for the K-Dub Hacks 2026 FABIE challenge tracks. Not a 
+ real business. Sample document\, not for payment.
+SEQUENCE:0
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Reminder
+END:VALARM
+END:VEVENT
+END:VCALENDAR

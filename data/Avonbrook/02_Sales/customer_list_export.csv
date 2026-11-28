@@ -1,0 +1,32 @@
+cust_id,cust_code,name,address1,city,prov_state,postal,country,currency,terms,contact,email,phone,status
+C1001,HAG,Harrowgate Agri-Systems Ltd.,1200 Example Line,Woodstock,ON,N4S 9Z9,CA,CAD,Net 60,Simone Achterberg,s.achterberg@harrowgate.example,519-555-0188,Active
+C1002,BMH,Brennick Material Handling Inc.,3300 Example Parkway,Toledo,OH,43699,US,USD,Net 45,Dana Whitcombe,d.whitcombe@brennick.example,419-555-0174,Active
+C1046,LHI,Lindqvist & Haag Industriebedarf GmbH,Beispielstrasse 14,Bremen,,28199,DE,EUR,Net 30,Tobias Rehm,t.rehm@lindqvist-haag.example,+49 421 555 0190,Active
+C1101,MISC01,Misc. customer #01,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1102,MISC02,Misc. customer #02,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1103,MISC03,Misc. customer #03,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1104,MISC04,Misc. customer #04,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1105,MISC05,Misc. customer #05,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1106,MISC06,Misc. customer #06,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Inactive
+C1107,MISC07,Misc. customer #07,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1108,MISC08,Misc. customer #08,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1109,MISC09,Misc. customer #09,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1110,MISC10,Misc. customer #10,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1111,MISC11,Misc. customer #11,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1112,MISC12,Misc. customer #12,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Inactive
+C1113,MISC13,Misc. customer #13,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1114,MISC14,Misc. customer #14,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1115,MISC15,Misc. customer #15,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1116,MISC16,Misc. customer #16,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1117,MISC17,Misc. customer #17,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1118,MISC18,Misc. customer #18,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Inactive
+C1119,MISC19,Misc. customer #19,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1120,MISC20,Misc. customer #20,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1121,MISC21,Misc. customer #21,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1122,MISC22,Misc. customer #22,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1123,MISC23,Misc. customer #23,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+C1124,MISC24,Misc. customer #24,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Inactive
+C1125,MISC25,Misc. customer #25,[redacted],[redacted],ON,,CA,CAD,Net 30,[redacted],[redacted],[redacted],Active
+
+# ERP customer export 2026-10-30; 28 records; small accounts redacted for data room
+"Fictitious company created for the K-Dub Hacks 2026 FABIE challenge tracks. Not a real business. Sample document, not for payment."

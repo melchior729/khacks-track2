@@ -1,0 +1,17 @@
+vendor_id,vendor_code,vendor_name,address1,city,prov_state,postal,country,phone,email,currency,terms,tax_reg,status,created
+V0101,RHS,Ridgeharbour Steel Service Inc.,212 Barton Wharf Road,Hamilton,ON,L8H 9Z9,CA,905-555-0118,v.caruso@ridgeharbour.example,CAD,Net 30,,Active,2019-03-11
+V0127,ALU,Alumarel inc.,"3880, rue des Tôliers",Saint-Hyacinthe,QC,J2R 9Z9,CA,450-555-0127,g.thibodeau@alumarel.example,CAD,Net 30,TPS 100000002 RT0001 / TVQ 1000000003 TQ0001 (exemple),Active,2025-04-10
+V0118,KFC,Kestwood Fastener Co.,6120 Corrigan Court,Sterling Heights,MI,48399,US,586-555-0133,r.delaney@kestwood.example,USD,Net 30,,Active,2020-05-04
+V0131,VAL,"Maquinados Tecnicos Valdora, S.A. de C.V.","Blvd. Fundadores 2215, Parque Industrial Ejemplo",Saltillo,COAH,25999,MX,+52 844 555 0161,p.ruelas@valdora.example,USD,Net 30,,Active,2025-11-20
+V0134,JVT,"Jorvantek Components Co., Ltd.","No. 18, Lane 5, Example Industrial Rd.",Taichung,,,TW,+886 4 555 0177,kevin.hsu@jorvantek.example,USD,T/T before shipment,,Active,2025-12-10
+V0136,BAY,Bayline Industrial Supply (Example) Ltd.,90 Example Crescent,Mississauga,ON,L5T 9Z9,CA,905-555-0109,sales@bayline.example,CAD,Net 30,,Active,2026-01-08
+V0122,QIS,Quillmont Industrial Supply Ltd.,640 Example Drive,Kitchener,ON,N2C 9Z9,CA,519-555-0151,e.cho@quillmont.example,CAD,Net 30,,Active,2016-08-02
+V0109,EGB,Ellice Gate Customs Brokerage Ltd.,31 Example Street,Stratford,ON,N5A 9Z8,CA,519-555-0166,n.rahimi@ellicegate.example,CAD,Net 15,,Active,2018-02-01
+V0112,CAL,Calvero Metrology Inc.,18 Example Court,Kitchener,ON,N2R 9Z9,CA,519-555-0157,service@calvero.example,CAD,Net 30,,Active,2021-01-15
+V0115,KEL,Kellerby Cartage Ltd.,,London,ON,,CA,519-555-0124,dispatch@kellerby.example,CAD,Net 30,,Active,2017-06-01
+V0129,MQP,Meridale Quality Partners,,Guelph,ON,,CA,519-555-0193,f.grant@meridale.example,CAD,Net 30,,Inactive,2025-02-10
+V0104,EMI,Example Mutual Insurance Co.,,Toronto,ON,,CA,416-555-0102,commercial@examplemutual.example,CAD,Annual,,Active,2015-11-01
+V0107,WCA,Welding Certification Authority (Example),,Ottawa,ON,,CA,613-555-0111,,CAD,Due on receipt,,Active,2012-10-01
+
+# ERP vendor export 2026-10-30; 13 records
+"Fictitious company created for the K-Dub Hacks 2026 FABIE challenge tracks. Not a real business. Sample document, not for payment."

@@ -1,0 +1,31 @@
+ISA*00*          *00*          *ZZ*AVONBROOKEX    *ZZ*BRENNICKEX     *260913*0611*U*00401*000000906*0*P*>~
+GS*IN*AVONBROOKEX*BRENNICKEX*20260913*0611*906*X*004010~
+ST*810*0001~
+BIG*20260912*INV-26-0877*20260126*4500012877~
+CUR*SE*USD~
+REF*VN*SO-26-0391~
+REF*ZZ*CUSMA CERT APW-CUSMA-2026-01~
+N1*BT*BRENNICK MATERIAL HANDLING INC~
+N3*3300 EXAMPLE PARKWAY~
+N4*TOLEDO*OH*43699*US~
+N1*RE*AVONBROOK PRECISION WORKS (EXAMPLE) INC~
+N3*77 MILLRACE INDUSTRIAL ROAD~
+N4*STRATFORD*ON*N5A 9Z9*CA~
+N1*ST*BRENNICK MATERIAL HANDLING INC~
+N3*3300 EXAMPLE PARKWAY~
+N4*TOLEDO*OH*43699*US~
+ITD*01*3*****30~
+IT1*1*150*EA*142.00**BP*BMH-PM-4410*VP*AMB-220~
+PID*F****PIVOT MOUNTING ASSEMBLY~
+REF*ZZ*HS 7326.90~
+IT1*2*100*EA*172.
+
+----------------------------------------------------------------
+VAN MAILBOX NOTICE  2026-09-13 06:14 ET
+Interchange control 000000906  ZZ:AVONBROOKEX -> ZZ:BRENNICKEX
+Status: REJECTED - interchange incomplete (no SE/GE/IEA trailer; file ended at byte 705)
+Original interchange 000000905 (810 INV-26-0877) was delivered 2026-09-12 16:02 ET.
+If this was a resend, no action is required. Contact your VAN support desk otherwise.
+----------------------------------------------------------------
+
+Fictitious company created for the K-Dub Hacks 2026 FABIE challenge tracks. Not a real business. Sample document, not for payment.

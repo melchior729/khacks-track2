@@ -1,0 +1,51 @@
+From: Johanna Ferber <j.ferber@lindqvist-haag.example>
+To: Marcus Oyelaran <m.oyelaran@avonbrook.fabieworks.com>
+Cc: Paul Beaudry <p.beaudry@avonbrook.fabieworks.com>
+Date: Tue, 15 Sep 2026 12:00:00 -0400
+Subject: Product Compliance & Digital Product Passport Data Request: AMB-230 /
+ LH-SB-0230
+Message-ID: <0e7a2813c9d99f52@lindqvist-haag.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Dear Marcus,
+
+I hope this message finds you well.
+
+Allow me to introduce myself: I am Johanna Ferber, Product Compliance Manager at Lindqvist & Haag Industriebedarf GmbH in Bremen, Germany. As an industrial distributor serving customers across Germany and the Nordics, we work closely with our purchasing team—including Tobias Rehm, whom you have been in contact with—to ensure full technical and regulatory documentation for the components we distribute.
+
+Tobias has confirmed that we will shortly be placing our initial purchase order with Avonbrook Precision Works (Example) Inc. for 400 units of your TIG-welded aluminium sensor bracket, part number AMB-230 (our part number LH-SB-0230). Ahead of receiving this shipment, our compliance team is preparing our product master data for upcoming EU Digital Product Passport (DPP) requirements applicable to industrial products containing steel and aluminium.
+
+To support our onboarding and compliance records, could you please provide a structured product data sheet for AMB-230 (LH-SB-0230) by 2026-10-15 covering the following details?
+
+1. Product identifier: Avonbrook part number (AMB-230), Lindqvist & Haag part number (LH-SB-0230), and applicable revision/drawing identifier.
+2. Manufacturer identification: Legal name and full manufacturing site address.
+3. Material composition: Alloy designation(s) and percentage by mass.
+4. Product mass: Total net unit mass (in kg).
+5. Recycled content: Pre-consumer and post-consumer recycled content percentages.
+6. Carbon footprint: Embodied carbon footprint (kg CO2e per kg of aluminium or per unit), including calculation methodology and data source.
+7. Origin and upstream metal traceability: Country of manufacture, manufacturing site, primary/semi-finished aluminium supplier, and country where the metal was cast.
+8. Management system and quality certifications: Current certification status (such as ISO 9001 or ISO 14001, if held).
+9. Substances of concern: Formal declaration regarding substances of concern.
+10. Repair and disassembly information: Guidance on component repairability, disassembly, and fastener/weld removal.
+11. End-of-life recyclability: Recyclability rate and end-of-life material recovery instructions.
+12. Supporting evidence: A link to or copy of each underlying source document (e.g., material test reports, mill certificates, declarations, or certificates).
+
+If any specific metric is currently unavailable or in progress, please indicate this clearly along with your expected timeline for obtaining the supporting data from your upstream suppliers.
+
+Thank you very much in advance for your cooperation. Please feel free to reach out if you would like to discuss any of these points.
+
+Best regards,
+
+Johanna Ferber
+Product Compliance Manager
+
+Lindqvist & Haag Industriebedarf GmbH
+Beispielstraße 14, 28199 Bremen, Germany
+Tel: +49 421 555 0190
+Email: j.ferber@lindqvist-haag.example
+USt-IdNr: DE000000000 (SAMPLE)
+
+---
+Fictitious company created for the K-Dub Hacks 2026 FABIE challenge tracks. Not a real business. Sample document, not for payment.
