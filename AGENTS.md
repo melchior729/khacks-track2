@@ -20,6 +20,7 @@
 
 ## Secrets / vendor keys (never commit)
 - **Spur**: `https://ai.spuric.com/v1`, model `spur-glm-5-3`, key env name `SPUR_API_KEY` (stored in workspace secrets; also referenced as OPENAI_API_KEY by llm.py contract).
+  - **TEAM RULE: this repo uses ONLY Spur GLM for live LLM demos — never NGC/NVIDIA's endpoint.** No NGC probing, no model fallbacks through integrate.api.nvidia.com, even when an NGC key exists in the environment.
   - **Secret injection quirk**: the launcher injects a secret into the shell env only when the *command text* mentions its key name. A command that doesn't mention the name runs without it.
   - **GLM is a reasoning model** — non-negotiable: needs large max_tokens (50k ok), first token can take minutes; 502 "upstream unavailable" from gateway happens occasionally; retry once. Timings seen: trivial 141 tks / ~10-20 s; real email review → ~158 s / 5.8k tokens; short datasheet → ~74 s / 2.5k tokens.
   - llm.py env: `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_TIMEOUT` (600 default), `OPENAI_MAX_TOKENS` (50000 default).
@@ -78,6 +79,8 @@
   the capture tag (demo-model in rehearsal); `PASSPORT_LLM_REPLAY_DIR` points at the dir.
 - Demo captures live in `.agent_tmp/demo_captures/` — NOT committed (contains sponsor data
   answers). Files: `demo-model-<hash>.json`. Rebuild via `build_replay.py` or a capture run.
+- Capture while you demo: set `PASSPORT_CAPTURE_LLM_DIR` (folder must exist) during a live run -
+  every real import then saves its capture too, so a demo run doubles as capture-building.
 
 ## Concurrency
 - Edits land via file_editor; the demo server holds the working DB — sqlite is single-writer.
