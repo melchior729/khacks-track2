@@ -47,9 +47,11 @@ Set `OPENAI_API_KEY` (plus `OPENAI_BASE_URL`/`OPENAI_MODEL`; see `generate-db/.e
 OpenAI-compatible endpoint. Build an offline replay capture for rehearsal with
 `python -m passport.build_replay --out <dir> --capture-dir <dir>` while the key is set, then serve
 repeat demos without a key by pointing `PASSPORT_LLM_REPLAY_DIR` at that directory (each stamped
-import then shows `replay of llm:<model>`). Shortcut: while the key is live you can instead set
-`PASSPORT_CAPTURE_LLM_DIR` to an existing folder - every real import then also saves its capture
-(keyed by prompt hash, so re-runs do not duplicate), and the same dir works as replay later.
+import then shows `replay of llm:<model>`). Shortcut: copy `generate-db/.env.example` to
+`generate-db/.env` (pre-filled with the Spur endpoint and `spur-glm-5-3`), paste your key as
+`OPENAI_API_KEY`, and set `PASSPORT_CAPTURE_LLM_DIR` (folder must exist) - every real import then
+also saves its capture (keyed by prompt hash, so re-runs do not duplicate), and the same dir works
+as replay later.
 With neither a key nor a replay dir the web import
 fails closed with an error instead of silently degrading provenance; the rules extractor is an
 explicit offline choice via `PASSPORT_IMPORT_EXTRACTOR=rules` and is stamped `rules`.

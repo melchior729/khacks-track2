@@ -21,6 +21,14 @@ def _port() -> int:
 
 def main() -> None:
     import uvicorn
+    # generate-db/.env (git-ignored): pre-configured Spur endpoint + model; the teammate
+    # pastes their key there. Real env vars still win over the file.
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        pass
+    else:
+        load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     uvicorn.run("app.server:app", host=_host(), port=_port(), reload=False)
 
