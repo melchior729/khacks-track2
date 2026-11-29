@@ -43,6 +43,8 @@
             {% if not c.is_approved %}
             <form method="post" action="/review/decisions" class="inline-form">
               <input type="hidden" name="claim_id" value="{{ c.claim_id }}">
+              <input class="corr" type="text" name="corrected_value" value="{{ c.display }}"
+                     title="This is what approval will record. If the source is wrong, edit the value here — the original claim stays on the record.">
               <button class="small">Approve</button>
             </form>
             {% else %}<span class="ok">✓ approved</span>{% endif %}

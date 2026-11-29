@@ -2,3 +2,9 @@
 __pycache__/
 *.pyc
 *.sqlite-journal
+
+# local scratch (working DB copies, replay captures, probe scripts) — never commit
+.agent_tmp/
+generate-db/.venv/
+generate-db/amb230_passport.sqlite
+generate-db/amb230_*_demo.sqlite

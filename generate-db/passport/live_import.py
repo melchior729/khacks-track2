@@ -38,17 +38,24 @@ def sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n{2,}", text) if s.strip()]
 
 
-def run_extractor(mode: str, rules_fn, llm_fn):
+def run_extractor(mode: str, rules_fn, llm_fn) -> tuple[dict, str]:
+    """Extract with the model, its replay, or the offline rules path.
+
+    mode=rules: deterministic, no network, stamped 'rules'. mode=llm/auto: replay if a
+    capture matches, else live; errors propagate — auto never falls back to rules, so a
+    missing key or replay miss fails closed instead of silently degrading provenance.
+    """
     if mode not in ("auto", "llm", "rules"):
         raise ValueError(f"extractor must be auto, llm or rules, not {mode!r}")
-    if mode == "llm" or (mode == "auto" and llm.configured()):
-        try:
-            return llm_fn(), f"llm:{llm.model_name()}"
-        except (llm.LLMError, GroundingError) as e:
-            if mode == "llm":
-                raise
-            log.warning("LLM extraction failed (%s); falling back to rules", e)
-    return rules_fn(), "rules"
+    if mode == "rules":
+        return rules_fn(), "rules"
+    try:
+        data = llm_fn()
+        stamp = (f"replay of llm:{llm.model_name()}" if llm.replay_active()
+                 else f"llm:{llm.model_name()}")
+        return data, stamp
+    except (llm.LLMError, GroundingError):      # auto fail-closed == llm fail-closed
+        raise
 
 
 # --- buyer email -------------------------------------------------------------------------

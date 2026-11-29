@@ -50,6 +50,11 @@ templates.env.globals["FIELD_LABELS"] = FIELD_LABELS
 templates.env.globals["SCOPE_LABELS"] = SCOPE_LABELS
 app.mount("/static", StaticFiles(directory=Path(__file__).with_name("static")), name="static")
 
+# Demo replay: preload captured model responses for instant imports (no live wait).
+if replay_dir := os.environ.get("PASSPORT_LLM_REPLAY_DIR"):
+    n = llm.load_replay(replay_dir)
+    log.info("replay mode: %d cached model response(s) loaded from %s", n, replay_dir)
+
 
 # --- helpers ------------------------------------------------------------------------------
 
@@ -66,6 +71,8 @@ def data_dir() -> Path:
 
 
 def extraction_mode() -> str:
+    if llm.replay_active():
+        return f"replay-ready (cached {llm.model_name()} responses; live key overrides on cache miss)"
     return f"model ({llm.model_name()})" if llm.configured() else "rules (offline fallback)"
 
 
@@ -91,6 +98,14 @@ def claim_label(conn, claim_id: int) -> str:
             f"{format_value(row['value_num'], row['value_text'], row['unit'])} ({row['source_locator']})")
 
 
+def original_extract(conn, claim_id: int) -> str:
+    """The value the reviewer sees in the pre-filled correction box — unchanged input means no correction."""
+    row = conn.execute("SELECT value_num, value_text, unit FROM claims WHERE id = ?", (claim_id,)).fetchone()
+    if not row:
+        raise LookupError(f"no claim {claim_id}")
+    return format_value(row["value_num"], row["value_text"], row["unit"])
+
+
 def _redirect(where: str, **params: str) -> RedirectResponse:
     if params:
         where += "?" + "&".join(f"{k}={quote(v)}" for k, v in params.items() if v)
@@ -102,8 +117,8 @@ def _redirect(where: str, **params: str) -> RedirectResponse:
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     path, token = request.url.path, request.cookies.get(auth.COOKIE)
-    if (path.startswith("/review") and request.method in ("GET", "HEAD")
-            and path != "/review/login" and not auth.is_valid(token)):
+    if (path.startswith("/review") and path != "/review/login"
+            and not auth.is_valid(token)):
         return RedirectResponse("/review/login", status_code=303)
     return await call_next(request)
 
@@ -138,14 +153,17 @@ def passport_qr(product_code: str):
 
 @app.get("/review/login", response_class=HTMLResponse)
 def login_form(request: Request):
-    return templates.TemplateResponse(request, "login.html", dict(error=None))
+    return templates.TemplateResponse(request, "login.html",
+                                      dict(error=None, password_is_default=auth.password_is_default()))
 
 
 @app.post("/review/login")
 def login(request: Request, password: str = Form(...), name: str = Form(...)):
     if not auth.check_password(password):
         return templates.TemplateResponse(request, "login.html",
-                                          dict(error="Wrong reviewer password."), status_code=401)
+                                          dict(error="Wrong reviewer password.",
+                                               password_is_default=auth.password_is_default()),
+                                          status_code=401)
     token = auth.login(name)
     resp = RedirectResponse("/review", status_code=303)
     resp.set_cookie(auth.COOKIE, token, httponly=True, samesite="lax")
@@ -323,7 +341,8 @@ def product_page(request: Request, code: str, conn=Depends(db_conn), msg: str = 
 @app.get("/review/import", response_class=HTMLResponse)
 def import_form(request: Request):
     return templates.TemplateResponse(request, "import.html", dict(
-        staged=STAGED_FILES, mode=extraction_mode(), result=None, error=None, archive_path=None))
+        staged=STAGED_FILES, mode=extraction_mode(), llm_model=llm.model_name(),
+        result=None, error=None, archive_path=None))
 
 
 @app.post("/review/import", response_class=HTMLResponse)
@@ -339,18 +358,24 @@ def import_run(request: Request, archive_path: str = Form(...), conn=Depends(db_
             log.exception("import failed")
             error = f"Import failed: {e.__class__.__name__}: {e}"
     return templates.TemplateResponse(request, "import.html", dict(
-        staged=STAGED_FILES, mode=extraction_mode(), result=result, error=error,
-        archive_path=archive_path))
+        staged=STAGED_FILES, mode=extraction_mode(), llm_model=llm.model_name(),
+        result=result, error=error, archive_path=archive_path))
 
 
 # --- actions ------------------------------------------------------------------------------------
 
 @app.post("/review/decisions")
-def decide(request: Request, conn=Depends(db_conn), claim_id: int = Form(...), note: str = Form("")):
+def decide(request: Request, conn=Depends(db_conn), claim_id: int = Form(...), note: str = Form(""),
+           corrected_value: str = Form("")):
     name = reviewer_name(request) or "reviewer"
     try:
-        review.approve(conn, claim_id, name, note or None)
-        msg = f"Approved: {claim_label(conn, claim_id)}."
+        original = claim_label(conn, claim_id)
+        did = review.approve(conn, claim_id, name, note or None)
+        if corrected_value.strip() and corrected_value.strip() != original_extract(conn, claim_id):
+            new_id = review.correct(conn, claim_id, corrected_value.strip(), name, did)
+            msg = f"Approved with correction → decision #{did} now records {claim_label(conn, new_id)}."
+        else:
+            msg = f"Approved: {original}."
     except (LookupError, ValueError) as e:
         msg = f"Could not approve: {e}"
     return _redirect("/review/products/AMB-230", msg=msg)

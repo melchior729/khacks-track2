@@ -41,8 +41,15 @@ python -m passport passport AMB-230      # public payload: approved values + per
 
 Other commands: `evidence <subject>`, `conflicts`, `source <claim id> [--open]`, `search <text>`, `findings`, `--help`.
 
-Live imports use an OpenAI-compatible endpoint when `OPENAI_API_KEY` is set (see `generate-db/.env.example`;
-values are checked against the document text before they are saved) and fall back to rule-based extraction otherwise.
+Live imports run through the model path when configured — the deterministic checks (ID matching,
+units, validation, publication) always run in code, and the review flow keeps a human approval step.
+Set `OPENAI_API_KEY` (plus `OPENAI_BASE_URL`/`OPENAI_MODEL`; see `generate-db/.env.example`) for the
+OpenAI-compatible endpoint. Build an offline replay capture for rehearsal with
+`python -m passport.build_replay --out <dir> --capture-dir <dir>` while the key is set, then serve
+repeat demos without a key by pointing `PASSPORT_LLM_REPLAY_DIR` at that directory (each stamped
+import then shows `replay of llm:<model>`). With neither a key nor a replay dir the web import
+fails closed with an error instead of silently degrading provenance; the rules extractor is an
+explicit offline choice via `PASSPORT_IMPORT_EXTRACTOR=rules` and is stamped `rules`.
 Re-importing an identical file is a no-op; a changed file gets its own source row for comparison.
 
 ## Web demo (reviewer workspace + public passport)
@@ -50,25 +57,32 @@ Re-importing an identical file is a no-op; a changed file gets its own source ro
 The judge-facing demo is the FastAPI app in `generate-db/app/` (server-rendered, no build step).
 
 ```powershell
-# 1. start from a fresh seed copy so the live imports demo cleanly
-Copy-Item amb230_passport.sqlite .agent_tmp\amb230_demo.sqlite
+# 0. one-time: create the virtualenv used by the app
 cd generate-db
-$env:PASSPORT_DB   = "D:\hackathon\track2\.agent_tmp\amb230_demo.sqlite"
-$env:PASSPORT_HOST = "127.0.0.1"
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+
+# 1. start from a fresh seed copy so the live imports demo cleanly
+Copy-Item ..\amb230_passport.sqlite ..\.agent_tmp\amb230_demo.sqlite
+$env:PASSPORT_DB   = "<absolute path>\.agent_tmp\amb230_demo.sqlite"
+$env:PASSPORT_HOST = "127.0.0.1"          # keep private during rehearsal
 $env:PASSPORT_PORT = "8123"
-python -m app            # app/__main__.py bootstraps PASSPORT_HOST/PORT for uvicorn
+.venv\Scripts\python -m app               # app/__main__.py bootstraps uvicorn
 
 # 2. open http://127.0.0.1:8123/ and use the login buttons
-#    reviewer:  Paul Beaudry / demo      (Sign out button is highlighted)
+#    reviewer:  Paul Beaudry / demo      (want a real password? set PASSPORT_REVIEWER_PASSWORD)
 #    buyer:     Amelie Gagnon / demo     (sign-out flips to buyer persistent view)
 # 3. follow the persisted on-page demo step list:
-#    open order → cited sources → import email + French datasheet (shows rules vs LLM mode)
-#    → approve released weight (claim 20) → record Production follow-up (req #1) → publish
+#    open order → cited sources (originals open from the repo's data/ dir; no extra env)
+#    → import email + French datasheet (mode label per import; with the replay dir set the
+#      import page shows `extraction mode: model (demo-model)` and rows stamped `replay of llm:demo-model`)
+#    → approve released weight (spec-sheet claim, locator "page 1") → record Production
+#      follow-up (req #1) → publish
 #    → open /passport/AMB-230 signed out (or scan the QR svg at /passport/AMB-230/qr.svg)
-#    private pages (/review/*) 303 to login when signed out; source files are not downloadable publicly —
-#    the citation page says "source file not deployed with this demo".
+#    every /review/* route 303s to the login page when signed out, including source files.
 ```
 
-When `OPENAI_API_KEY` is present, the import page header shows `extraction mode: model (<model>)` and
-imports run through the LLM extractor; without a key the UI shows `rules (offline fallback)`. The
-extraction mode used is stamped on each imported requirement/claim so the judge can see which path ran.
+Mode label on the import page: `model (<model>)` when the live key is set, `replay of model`
+(`replay of llm:demo-model` rows) when only the replay dir is configured, `rules (offline fallback)`
+with `PASSPORT_IMPORT_EXTRACTOR=rules`, and a closed failure with no key or replay. The extraction
+mode used is stamped on each imported requirement/claim so the judge can see which path ran.

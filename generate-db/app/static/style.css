@@ -76,6 +76,9 @@ button.ghost { border-color: #46608a; color: #cfe0f5; }
 button.small, .btn.small { padding: .2rem .55rem; font-size: .85rem; }
 form.inline { display: inline; }
 .inline-form { display: flex; gap: .5rem; align-items: center; margin: .4rem 0; }
+input.corr { width: 9rem; padding: .15rem .4rem; border: 1px solid var(--line); border-radius: 6px;
+  font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; }
+input.corr:focus { border-color: var(--accent); outline: none; }
 label { display: block; margin: .5rem 0; }
 label input, label select { display: block; width: 100%; max-width: 360px; padding: .4rem .5rem;
   margin-top: .2rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }

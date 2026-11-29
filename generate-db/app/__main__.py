@@ -1,5 +1,6 @@
 import sys
 import os
+import logging
 from pathlib import Path
 
 # make `passport` importable when running from generate-db/ (no install step)
@@ -20,6 +21,7 @@ def _port() -> int:
 
 def main() -> None:
     import uvicorn
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     uvicorn.run("app.server:app", host=_host(), port=_port(), reload=False)
 
 

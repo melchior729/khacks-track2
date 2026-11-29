@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from .db import ensure
-from .extract import format_value
+from .extract import format_value, fraction, norm, number
 
 FIELD_LABELS = {
     "net_mass": "Net mass", "recycled_content": "Recycled content",
@@ -79,6 +79,54 @@ def unmatched_requirements(conn) -> list[dict]:
 
 
 # --- reviewer actions --------------------------------------------------------------------
+
+def correct(conn, claim_id: int, corrected: str, reviewer: str, decision_id: int) -> int:
+    """Record a reviewer-corrected value for an already-created decision.
+
+    Adds a 'reviewer_corrected' claim beside the original (original claim and its citation
+    stay untouched), re-points the decision at the correction, and keeps the corrected
+    value out of the public passport until the reviewer publishes.
+    Returns the new claim id.
+    """
+    with conn:
+        c = conn.execute("SELECT * FROM claims WHERE id = ?", (claim_id,)).fetchone()
+        if not c:
+            raise LookupError(f"no claim {claim_id}")
+        raw = norm(corrected)
+        if c["value_num"] is not None:
+            if raw.endswith("%"):
+                num, unit = fraction(raw), "fraction"
+            else:
+                num = number(raw)
+                if num is None:
+                    raise ValueError(f"cannot read a number out of {corrected!r} for a numeric field")
+                unit = c["unit"]
+            txt = None
+            if num == c["value_num"]:
+                return c["id"]  # numerically the same value; nothing to correct
+        else:
+            num, unit, txt = None, None, raw  # text fields keep the correction as text
+            if raw == c["value_text"]:
+                return c["id"]
+        new_id = conn.execute("""INSERT INTO claims (subject_type, subject_key, field, scope, value_num,
+                                 value_text, unit, as_of, raw_value, source_status, source_note, review_status,
+                                 extracted_by, source_file_id, source_locator)
+                                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                              (c["subject_type"], c["subject_key"], c["field"], c["scope"], num, txt, unit,
+                               c["as_of"], norm(corrected), "reviewer corrected value", None, "accepted",
+                               "manual_transcription", c["source_file_id"],
+                               f"{c['source_locator']} (corrected by {reviewer}, decision #{decision_id})")).lastrowid
+        conn.execute("UPDATE review_decisions SET chosen_claim_id = ?, note = COALESCE(note, '') || ? WHERE id = ?",
+                     (new_id, f" [corrected from claim {claim_id}: {norm(corrected)}]", decision_id))
+        # keep exactly one accepted value on the board for this field: the correction wins,
+        # every competing claim (original included) stays visible but marked rejected
+        for t in conn.execute("SELECT id FROM claims WHERE subject_type = ? AND subject_key = ? AND field = ?",
+                              (c["subject_type"], c["subject_key"], c["field"])):
+            conn.execute("UPDATE claims SET review_status = 'rejected' WHERE id = ?", (t["id"],))
+        conn.execute("UPDATE claims SET review_status = 'accepted' WHERE id = ?", (new_id,))
+        conn.execute("UPDATE claims SET review_status = 'accepted' WHERE id = ?", (claim_id,))
+        return new_id
+
 
 def approve(conn, claim_id: int, reviewer: str, note: str | None = None) -> int:
     """Record the reviewer's choice of one claim for its subject/field/scope. Claims are not edited."""

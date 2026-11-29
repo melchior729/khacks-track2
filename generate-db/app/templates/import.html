@@ -10,9 +10,13 @@
   <section class="card">
     <h2>Import a staged live document</h2>
     <p class="muted small">Only the two demo documents are staged for this scenario. Extraction mode:
-       <b>{{ mode }}</b>. {{"Model extraction quotes the source text and code verifies every quote against the
-       document before saving; rules mode is the offline fallback." if 'offline' not in mode else
-       "No model key detected — the importer will use the offline rules path and the UI will show that."}}</p>
+       <b>{{ mode }}</b>. {% if 'replay-ready' in mode %}Imports of the staged documents will serve the
+       captured model responses instantly and be stamped <b>replay of llm:{{ llm_model }}</b> — the same
+       grounded, quote-verified pipeline as a live call, without the wait. Any other document runs the
+       live model. {% elif 'offline' in mode %}No model key detected — the importer will use the offline
+       rules path and the UI will show that. {% else %}Model extraction quotes the source text and code
+       verifies every quote against the document before saving. {% endif %}{% if 'offline' not in mode
+       %}Rules mode is the offline fallback.{% endif %}</p>
     {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
 
     {% for key, path, label in staged %}
