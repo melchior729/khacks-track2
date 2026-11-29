@@ -40,7 +40,7 @@ The supplier invoice is a bill to Avonbrook for its material purchase. The recei
 5. **Request the missing allocation.** The reviewer sees that a material lot exists and has supporting documents. There is still no evidence that establishes which lots went into this order. Record a `follow_up_requests` entry for Production. In the current CLI this creates an internal record. The order requirement remains pending.
 6. **Publish and open the QR.** Publish the approved product fields into a new row in `passport_publications` with its `published_fields`. Open the buyer-facing URL in a signed-out browser. The published page shows the corrected weight and its permitted source label. The reviewer can still see the open order requirement and its original citation privately.
 
-Today steps 1–6 can be exercised through the CLI up to saving and reading the public JSON. The signed-in web workflow and buyer QR experience are the targets described in the [architecture](architecture.md).
+Every step is live in the web demo (generate-db/app/): login → order → cited sources → two live imports (mode shown per import) → approve released weight → Production follow-up (requirement stays pending) → publish → signed-out /passport/AMB-230 with QR (/passport/AMB-230/qr.svg). The steps above remain the canonical scenario description; the web demo walkthrough in the root README documents the exact commands. The CLI path still works for scriptable rehearsals.
 
 ## Acceptance checks
 

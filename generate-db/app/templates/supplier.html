@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ supplier.name }} — review{% endblock %}
+{% block body %}
+<header>
+  <div class="brand">Avonbrook <span class="tag">reviewer workspace</span></div>
+  {{ m.nav() }}
+</header>
+<main>
+  <div class="crumbs"><a href="/review">Orders</a> › <b>{{ supplier.name }}</b></div>
+
+  <section class="card">
+    <h2>{{ supplier.name }} <span class="muted">{{ supplier.location }} · {{ supplier.commodity }}</span></h2>
+    <table class="kv">
+      <tr><th>Approved-supplier-list status</th><td>{{ supplier.asl_cert_no }}</td></tr>
+      <tr><th>Identity source</th><td>{{ m.source_link(supplier.source_file_id, supplier.source_locator) }}</td></tr>
+    </table>
+
+    <h2>Supplier-typical environmental figures</h2>
+    {% set typ = claims|selectattr('scope', 'equalto', 'supplier_typical')|list %}
+    {% if not typ %}<p class="muted">None imported yet — import the French technical sheet.</p>{% endif %}
+    <table>
+      <tr><th>Field</th><th>Value</th><th>Source</th><th>As of</th></tr>
+      {% for c in typ %}
+      <tr><td>{{ FIELD_LABELS.get(c.field, c.field) }}</td><td class="value">{{ c.display }}</td>
+          <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td><td>{{ c.as_of }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted small">Typical figures describe the supplier's product range, not the lots used on any
+       specific order — reviewers must not publish them as lot facts.</p>
+
+    <h2>Material lots and their own values</h2>
+    <table>
+      <tr><th>Lot</th><th>Material</th><th>Values (lot-scoped)</th></tr>
+      {% for lot in lots %}
+      <tr>
+        <td><b>{{ lot.lot_no }}</b></td><td>{{ lot.material_code or '—' }}</td>
+        <td class="src">{% for c in lot.claims %}
+          <div>{{ FIELD_LABELS.get(c.field, c.field) }}: <b>{{ c.display }}</b>
+            {% if c.value_num == 0 %}<span class="badge ok">legit zero</span>{% endif %}
+            {{ m.source_link(c.source_file_id, c.source_locator) }}</div>
+          {% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <h2>Supplier-level claims</h2>
+    <table class="small">
+      <tr><th>Field</th><th>Scope</th><th>Value</th><th>Source</th></tr>
+      {% for c in claims if c.scope != 'supplier_typical' %}
+      <tr><td>{{ FIELD_LABELS.get(c.field, c.field) }}</td>
+          <td><span class="scope scope-{{ c.scope }}">{{ SCOPE_LABELS.get(c.scope, c.scope) }}</span></td>
+          <td class="value">{{ c.display }}</td>
+          <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</main>
+{% endblock %}

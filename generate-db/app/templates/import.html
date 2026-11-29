@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Import documents — AMB-230 passport{% endblock %}
+{% block body %}
+<header>
+  <div class="brand">Avonbrook <span class="tag">reviewer workspace</span></div>
+  {{ m.nav('import') }}
+</header>
+<main>
+  <section class="card">
+    <h2>Import a staged live document</h2>
+    <p class="muted small">Only the two demo documents are staged for this scenario. Extraction mode:
+       <b>{{ mode }}</b>. {{"Model extraction quotes the source text and code verifies every quote against the
+       document before saving; rules mode is the offline fallback." if 'offline' not in mode else
+       "No model key detected — the importer will use the offline rules path and the UI will show that."}}</p>
+    {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
+
+    {% for key, path, label in staged %}
+    <div class="import-row">
+      <form method="post" action="/review/import">
+        <input type="hidden" name="archive_path" value="{{ path }}">
+        <button class="primary">Import</button>
+      </form>
+      <div>
+        <b>{{ label }}</b><div class="muted small mono">{{ path }}</div>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% if result %}
+    <div class="result">
+      <h3>Result</h3>
+      {% if result.new_source == false %}
+      <p class="badge ok">No-op — this exact file was already imported; nothing duplicated.</p>
+      {% endif %}
+      <table class="kv">
+        <tr><th>Source file</th><td>{{ m.source_link(result.source_file_id, 'original document') }}</td></tr>
+        <tr><th>Extraction mode</th><td><b>{{ result.extracted_by }}</b></td></tr>
+        {% if result.requirements is defined and result.requirements %}
+        <tr><th>Requirements created</th><td>
+          {% for r in result.requirements %}
+            <div>req #{{ r.requirement_id }}: {{ FIELD_LABELS[r.field] }} — scope <b>{{ r.scope }}</b>
+            {% if r.sales_order %}→ matched to <b>{{ r.sales_order }}</b>{% endif %}
+            {% if r.candidates|length > 1 %}<span class="badge warn">multiple candidates, confirm on dashboard</span>{% endif %}</div>
+          {% endfor %}</td></tr>
+        {% elif result.requirements is defined %}
+        <tr><th>Requirements</th><td class="muted">none found in this document</td></tr>
+        {% endif %}
+        {% if result.claim_ids is defined and result.claim_ids %}
+        <tr><th>Claims created</th><td>{{ result.claim_ids|length }} claims:
+          {% for cid in result.claim_ids %}<span class="mono">{{ cid }}</span>{{ ", " if not loop.last }}{% endfor %}
+          <div class="muted small">View them in the supplier's lot tables: <a href="/review/suppliers/ALU">Alumarel page →</a></div></td></tr>
+        {% endif %}
+      </table>
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

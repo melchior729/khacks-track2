@@ -134,6 +134,15 @@ def request_allocation(conn, requirement_id: int, requested_by: str, note: str |
 
 
 # --- publishing ----------------------------------------------------------------------------
+# Public-face labels by document type: the passport only names *what* backs a value
+# (never file paths, locators or reviewer detail, which stay behind reviewer login).
+PUBLIC_LABELS = {
+    "product_spec_sheet": "Avonbrook released product specification",
+    "order_acknowledgement": "Order acknowledgement document",
+    "supplier_datasheet": "Supplier technical data sheet",
+    "passport_draft": "Internal draft workbook",
+}
+DEFAULT_PUBLIC_LABEL = "Company source document"
 
 def publish(conn, product_code: str, published_by: str) -> dict:
     """Snapshot the approved product fields under the product's public path."""
@@ -142,7 +151,7 @@ def publish(conn, product_code: str, published_by: str) -> dict:
         if not product:
             raise LookupError(f"no product {product_code}")
         approved = conn.execute("""
-            SELECT d.id AS decision_id, c.*, s.public_label
+            SELECT d.id AS decision_id, c.*, s.document_type AS doc_type
             FROM review_decisions d JOIN claims c ON c.id = d.chosen_claim_id
             JOIN source_files s ON s.id = c.source_file_id
             WHERE d.subject_type = 'product' AND d.subject_key = ? AND d.superseded_by IS NULL
@@ -152,7 +161,8 @@ def publish(conn, product_code: str, published_by: str) -> dict:
         path = f"/passport/{product_code}"
         fields = [dict(field=a["field"], label=FIELD_LABELS.get(a["field"], a["field"]),
                        value=a["value_num"] if a["value_num"] is not None else a["value_text"], unit=a["unit"],
-                       display=format_value(a["value_num"], a["value_text"], a["unit"]), source=a["public_label"])
+                       display=format_value(a["value_num"], a["value_text"], a["unit"]),
+                       source=PUBLIC_LABELS.get(a["doc_type"], DEFAULT_PUBLIC_LABEL))
                   for a in approved]
         pub_id = conn.execute("""INSERT INTO passport_publications (product_code, public_path, version, published_by,
                                  payload_json) VALUES (?,?,?,?,'{}')""",
@@ -166,7 +176,7 @@ def publish(conn, product_code: str, published_by: str) -> dict:
             conn.execute("""INSERT INTO published_fields (publication_id, field, value_num, value_text, unit,
                             display_value, public_source_label, claim_id, decision_id) VALUES (?,?,?,?,?,?,?,?,?)""",
                          (pub_id, a["field"], a["value_num"], a["value_text"], a["unit"], f["display"],
-                          a["public_label"], a["id"], a["decision_id"]))
+                          f["source"], a["id"], a["decision_id"]))
         return dict(publication_id=pub_id, **payload)
 
 

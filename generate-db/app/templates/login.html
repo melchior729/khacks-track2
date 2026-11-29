@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="login-wrap">
+  <div class="card">
+    <h1>Avonbrook reviewer workspace</h1>
+    <p class="muted">AMB-230 passport review — private. Reviewers only.</p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <form method="post" action="/review/login">
+      <label>Name <input name="name" required placeholder="e.g. Paul Beaudry"></label>
+      <label>Password
+        {% if password_is_default %}
+        <input name="password" type="password" required placeholder="demo">
+        <div class="hint">Demo password: “demo” (set PASSPORT_REVIEWER_PASSWORD for a real one)</div>
+        {% else %}
+        <input name="password" type="password" required>
+        {% endif %}
+      </label>
+      <button>Sign in</button>
+    </form>
+    <p class="muted small">Buyer link: <a href="/passport/AMB-230">/passport/AMB-230</a> (public, no login)</p>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}AMB-230 Digital Product Passport demo{% endblock %}
+{% block body %}
+<div class="pub">
+  <header class="pubhead">
+    <div class="brand">Avonbrook Precision Works <span class="tag">demo</span></div>
+  </header>
+  <main>
+    <section class="card">
+      <h1>AMB-230 passport demo</h1>
+      <p class="muted">Buyers follow a QR to the published passport; reviewers sign in to prepare it.</p>
+      <p><a class="btn primary" href="/passport/AMB-230">View published passport (public)</a>
+         <a class="btn" href="/review">Reviewer sign-in (private)</a></p>
+      {% if pubs %}
+      <table class="small">
+        <tr><th>Product</th><th>Version</th><th>Published</th><th></th></tr>
+        {% for p in pubs %}
+        <tr><td>{{ p.product_code }} {{ p.description }}</td><td>v{{ p.version }}</td><td>{{ p.published_at }}</td>
+            <td><a href="/passport/{{ p.product_code }}">open</a></td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted small">No passport published yet — the public page will return “not published”.</p>{% endif %}
+    </section>
+  </main>
+</div>
+{% endblock %}

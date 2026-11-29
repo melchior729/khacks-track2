@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Orders — AMB-230 passport{% endblock %}
+{% block body %}
+<header>
+  <div class="brand">Avonbrook <span class="tag">reviewer workspace</span></div>
+  {{ m.nav('dashboard') }}
+</header>
+<main>
+  {% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+  {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
+
+  <div class="cols">
+    <section class="card">
+      <h2>Sales orders</h2>
+      <table>
+        <tr><th>Order</th><th>Customer</th><th>Product</th><th>Qty</th><th></th></tr>
+        {% for o in orders %}
+        <tr>
+          <td><a href="/review/orders/{{ o.so_number }}"><b>{{ o.so_number }}</b></a></td>
+          <td>{{ o.customer_name }} <span class="muted small">PO {{ o.customer_po }}</span></td>
+          <td>{{ o.product_code }}</td>
+          <td>{{ o.quantity|int }} {{ o.uom }}</td>
+          <td><a class="btn small" href="/review/orders/{{ o.so_number }}">Review →</a></td>
+        </tr>
+        {% endfor %}
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Requirements that still need an order ({{ unmatched|length }})</h2>
+      {% if not unmatched %}<p class="muted">None — every imported requirement is attached to an order.</p>{% endif %}
+      {% for r in unmatched %}
+      <div class="pending-attach">
+        <p><b>{{ FIELD_LABELS.get(r.field, r.field) }}</b> — {{ SCOPE_LABELS.get(r.required_scope, r.required_scope) }}</p>
+        <p class="muted small">{{ r.description }}</p>
+        <p class="small">Candidate orders: {{ r.candidates|join(', ') or 'none found in the email' }}</p>
+        <form method="post" action="/review/requirements/{{ r.id }}/confirm-order" class="inline-form">
+          <select name="so_number">
+            {% for c in r.candidates %}<option>{{ c }}</option>{% endfor %}
+          </select>
+          <button class="small">Confirm order</button>
+        </form>
+      </div>
+      {% endfor %}
+      <div class="sep"></div>
+      <p class="muted small">Extraction mode next import will use: <b>{{ mode }}</b>
+        {% if 'offline' in mode %}— set OPENAI_API_KEY etc. for the model path (see .env.example){% endif %}</p>
+      <p><a class="btn" href="/review/import">Import documents →</a></p>
+      <div class="sep"></div>
+      <h2>Publications</h2>
+      {% if publications %}
+      <table class="small">
+        <tr><th>Product</th><th>Version</th><th>When</th><th></th></tr>
+        {% for p in publications %}
+        <tr><td>{{ p.product_code }}</td><td>v{{ p.version }}</td><td>{{ p.published_at }}</td>
+            <td><a href="{{ p.public_path }}">public page</a></td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted">Nothing published yet.</p>{% endif %}
+      {% if product %}
+      <form method="post" action="/review/publish"><button class="primary">Publish {{ product.code }} snapshot →</button></form>
+      {% endif %}
+    </section>
+  </div>
+</main>
+{% endblock %}

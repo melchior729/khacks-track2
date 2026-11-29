@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ product.code }} evidence — AMB-230 passport{% endblock %}
+{% block body %}
+<header>
+  <div class="brand">Avonbrook <span class="tag">reviewer workspace</span></div>
+  {{ m.nav('product') }}
+</header>
+<main>
+  {% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+  {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
+
+  <div class="crumbs"><a href="/review">Orders</a> › <b>{{ product.code }} evidence</b></div>
+
+  <section class="card">
+    <h2>{{ product.code }} <span class="muted">{{ product.description }}</span></h2>
+    <table class="kv">
+      <tr><th>Buyer part no.</th><td>{{ product.buyer_part_no }}</td></tr>
+      <tr><th>Drawing</th><td>{{ product.drawing_no }} rev {{ product.drawing_rev }}</td></tr>
+      <tr><th>Material</th><td>{{ product.material }}</td></tr>
+      <tr><th>Identity source</th><td>{{ m.source_link(product.source_file_id, product.source_locator) }}</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Evidence panel — every claim opens its original</h2>
+    <p class="muted small">Approving a row records the reviewer's choice. Claims are never edited — the decision
+       points at the chosen claim and the losing claims stay visible.</p>
+    <table>
+      <tr><th>#</th><th>Field</th><th>Scope</th><th>Value</th><th>Status</th><th>Source (opens original)</th><th>Extracted by</th><th>Approve</th></tr>
+      {% for c in claims %}
+      <tr class="{{ 'approved' if c.is_approved }}">
+        <td class="num">{{ c.claim_id }}</td>
+        <td>{{ FIELD_LABELS.get(c.field, c.field) }}</td>
+        <td><span class="scope scope-{{ c.scope }}">{{ SCOPE_LABELS.get(c.scope, c.scope)|truncate(26) }}</span></td>
+        <td class="value">{{ c.display }}{% if c.value_num == 0 %} <span class="badge ok">legit zero</span>{% endif %}
+            {% if c.raw_value and c.raw_value != c.display %}<div class="raw">“{{ c.raw_value }}”</div>{% endif %}</td>
+        <td>{% if c.is_approved %}<span class="badge ok">approved</span>{% else %}<span class="muted">{{ c.review_status }}</span>{% endif %}</td>
+        <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td>
+        <td class="mode">{{ c.extracted_by }}</td>
+        <td>
+          {% if c.value_num is not none or c.value_text %}
+            {% if not c.is_approved %}
+            <form method="post" action="/review/decisions" class="inline-form">
+              <input type="hidden" name="claim_id" value="{{ c.claim_id }}">
+              <button class="small">Approve</button>
+            </form>
+            {% else %}<span class="ok">✓ approved</span>{% endif %}
+          {% else %}<span class="muted small">no value — follow-up only</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <h2>Current decisions</h2>
+    {% if not decisions %}<p class="muted">No approvals recorded yet.</p>{% endif %}
+    <table class="small">
+      <tr><th>Decision</th><th>Field</th><th>Chosen claim</th><th>Reviewer</th><th>When</th></tr>
+      {% for d in decisions %}
+      <tr><td class="num">#{{ d.id }}</td><td>{{ FIELD_LABELS.get(d.field, d.field) }}</td>
+          <td>{{ d.chosen_label }}</td><td>{{ d.reviewer }}</td><td>{{ d.decided_at }}</td></tr>
+      {% endfor %}
+    </table>
+    <div class="sep"></div>
+    <form method="post" action="/review/publish">
+      <button class="primary">Publish approved fields → new public snapshot</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

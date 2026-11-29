@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Publish — AMB-230 passport{% endblock %}
+{% block body %}
+<header>
+  <div class="brand">Avonbrook <span class="tag">reviewer workspace</span></div>
+  {{ m.nav() }}
+</header>
+<main>
+  <section class="card">
+    <h2>Publish — new versioned snapshot</h2>
+    {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
+    {% if result %}
+    <p class="flash ok">Published {{ result.product.code }} — version {{ result.version }} · {{ result.published_at }}</p>
+  <div class="cols">
+    <div>
+      <h3>What the buyer will see</h3>
+      <table class="kv">
+        <tr><th>Product</th><td>{{ result.product.code }} — {{ result.product.description }}</td></tr>
+        {% for f in result.fields %}
+        <tr><th>{{ f.label }}</th><td><b>{{ f.display }}</b> <span class="muted small">source: {{ f.source or 'not labeled for public' }}</span></td></tr>
+        {% endfor %}
+        <tr><th>Version</th><td>{{ result.version }} ({{ result.published_at }})</td></tr>
+      </table>
+      <p class="muted small">Only approved fields with a permitted public source label are included. Private
+         orders, internal evidence, and source files stay behind reviewer login.</p>
+      <p><a class="btn primary" href="{{ share_url }}" target="_blank" rel="noopener">Open public page {{ share_url }}</a></p>
+      <p class="small muted">Scan-test the QR from a phone or a signed-out browser — the code below points to
+         <span class="mono">{{ share_url }}</span>.</p>
+    </div>
+    <div class="qrbox" data-qr>{{ qr | safe }}</div>
+  </div>
+    {% else %}
+    <p class="muted">Nothing published yet. Approve at least one field on the product page first.</p>
+    {% endif %}
+    <div class="sep"></div>
+    <p><a href="/review/products/AMB-230">← back to evidence</a> · <a href="/review">orders</a></p>
+  </section>
+</main>
+{% endblock %}

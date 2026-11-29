@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Digital Product Passport — {{ payload.product.code }}{% endblock %}
+{% block body %}
+<div class="pub">
+  <header class="pubhead">
+    <div class="brand">Avonbrook Precision Works <span class="tag">Digital Product Passport</span></div>
+    <div class="muted small">version {{ payload.version }} · published {{ payload.published_at }}</div>
+  </header>
+  <main>
+    <section class="card">
+      <h1>{{ payload.product.code }} <span class="muted">{{ payload.product.description }}</span></h1>
+      <table class="passport">
+        {% for f in payload.fields %}
+        <tr>
+          <th>{{ f.label }}</th>
+          <td class="value"><b>{{ f.display }}</b></td>
+          <td class="src">{{ f.source or '' }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="small muted">Every value above was approved by a named reviewer against the cited document type.
+         This page serves the approved snapshot only; internal orders and original files are not public.</p>
+    </section>
+    <p class="center small muted">Issued by Avonbrook Precision Works (Example) Inc. — fictitious dataset for
+       K-Dub Hacks 2026 · <a href="/">about this demo</a></p>
+  </main>
+</div>
+{% endblock %}

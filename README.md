@@ -44,3 +44,31 @@ Other commands: `evidence <subject>`, `conflicts`, `source <claim id> [--open]`,
 Live imports use an OpenAI-compatible endpoint when `OPENAI_API_KEY` is set (see `generate-db/.env.example`;
 values are checked against the document text before they are saved) and fall back to rule-based extraction otherwise.
 Re-importing an identical file is a no-op; a changed file gets its own source row for comparison.
+
+## Web demo (reviewer workspace + public passport)
+
+The judge-facing demo is the FastAPI app in `generate-db/app/` (server-rendered, no build step).
+
+```powershell
+# 1. start from a fresh seed copy so the live imports demo cleanly
+Copy-Item amb230_passport.sqlite .agent_tmp\amb230_demo.sqlite
+cd generate-db
+$env:PASSPORT_DB   = "D:\hackathon\track2\.agent_tmp\amb230_demo.sqlite"
+$env:PASSPORT_HOST = "127.0.0.1"
+$env:PASSPORT_PORT = "8123"
+python -m app            # app/__main__.py bootstraps PASSPORT_HOST/PORT for uvicorn
+
+# 2. open http://127.0.0.1:8123/ and use the login buttons
+#    reviewer:  Paul Beaudry / demo      (Sign out button is highlighted)
+#    buyer:     Amelie Gagnon / demo     (sign-out flips to buyer persistent view)
+# 3. follow the persisted on-page demo step list:
+#    open order → cited sources → import email + French datasheet (shows rules vs LLM mode)
+#    → approve released weight (claim 20) → record Production follow-up (req #1) → publish
+#    → open /passport/AMB-230 signed out (or scan the QR svg at /passport/AMB-230/qr.svg)
+#    private pages (/review/*) 303 to login when signed out; source files are not downloadable publicly —
+#    the citation page says "source file not deployed with this demo".
+```
+
+When `OPENAI_API_KEY` is present, the import page header shows `extraction mode: model (<model>)` and
+imports run through the LLM extractor; without a key the UI shows `rules (offline fallback)`. The
+extraction mode used is stamped on each imported requirement/claim so the judge can see which path ran.

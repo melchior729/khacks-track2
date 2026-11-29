@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Scanned / wrong link{% endblock %}
+{% block body %}
+<div class="pub missing">
+  <div class="card">
+    <h1>No published passport for {{ product_code }}</h1>
+    <p class="muted">This QR points to a Digital Product Passport that has not been published yet
+       (or was withdrawn). If you scanned this code on supplier documentation, ask the supplier for
+       the current link.</p>
+    <p class="small muted">Avonbrook Precision Works (Example) Inc. — fictitious dataset for K-Dub Hacks 2026.</p>
+  </div>
+</div>
+{% endblock %}

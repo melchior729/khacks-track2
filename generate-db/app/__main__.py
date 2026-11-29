@@ -1,0 +1,30 @@
+import sys
+import os
+from pathlib import Path
+
+# make `passport` importable when running from generate-db/ (no install step)
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from app.server import app  # noqa: E402
+
+
+def _host() -> str:
+    return os.environ.get("PASSPORT_HOST", "127.0.0.1")
+
+
+def _port() -> int:
+    return int(os.environ.get("PASSPORT_PORT", os.environ.get("PORT", "8000")))
+
+
+def main() -> None:
+    import uvicorn
+    uvicorn.run("app.server:app", host=_host(), port=_port(), reload=False)
+
+
+if __name__ == "__main__":
+    main()
+
+
+__all__ = ["app", "main"]
