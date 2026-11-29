@@ -67,6 +67,8 @@ Copy-Item ..\amb230_passport.sqlite ..\.agent_tmp\amb230_demo.sqlite
 $env:PASSPORT_DB   = "<absolute path>\.agent_tmp\amb230_demo.sqlite"
 $env:PASSPORT_HOST = "127.0.0.1"          # keep private during rehearsal
 $env:PASSPORT_PORT = "8123"
+# optional offline mode: force the deterministic rules extractor for every import
+# $env:PASSPORT_IMPORT_EXTRACTOR = "rules"
 .venv\Scripts\python -m app               # app/__main__.py bootstraps uvicorn
 
 # 2. open http://127.0.0.1:8123/ and use the login buttons
@@ -86,3 +88,22 @@ Mode label on the import page: `model (<model>)` when the live key is set, `repl
 (`replay of llm:demo-model` rows) when only the replay dir is configured, `rules (offline fallback)`
 with `PASSPORT_IMPORT_EXTRACTOR=rules`, and a closed failure with no key or replay. The extraction
 mode used is stamped on each imported requirement/claim so the judge can see which path ran.
+
+## Verified end-to-end pipeline (automated)
+
+`.agent_tmp/demo_pipeline.py` (not committed; run locally) rebuilds a scratch DB from the seed,
+starts the app fresh on port 8124 with `PASSPORT_IMPORT_EXTRACTOR=rules`, and drives the whole
+judge scenario through HTTP. Last clean-seed run: **13/13 PASS**, covering:
+
+`0` order page renders with cited sources · `1a` buyer email imports (rules-stamped,
+`needs_confirmation`) · `1b` requirement row exists · `1c` reviewer confirms on the PO page ·
+`2a` French datasheet imports · `2b` per-lot claims 26-0204 / 26-0611 / 26-0877 land from table
+rows · `2c` order page distinguishes supplier-typical vs lot-specific wording · `2d/2e` approve
+draft recycled-content claim 13 + publish · `2f` signed-out `/passport/AMB-230` shows the approved
+field · `2g` all `/review/*` pages and source files gate with 303 when signed out ·
+`3a/3b` Production follow-up row recorded, order-to-lot requirement stays `pending_review`.
+
+```powershell
+cd generate-db
+.venv\Scripts\python -X utf8 ..\.agent_tmp\demo_pipeline.py
+```

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -29,6 +30,8 @@ STAGED_FILES = [
      "Buyer follow-up email (.eml) — asks for lot-level recycled content"),
     ("supplier-datasheet", "Avonbrook/03_Purchasing/Alumarel_FR/Fiche_technique_6061-T6_rev2026-05.pdf",
      "French supplier technical sheet (.pdf) — typical values and per-lot values"),
+    ("supplier-datasheet-old", "Avonbrook/03_Purchasing/Alumarel_FR/Fiche_technique_6061-T6_rev2025.pdf",
+     "Previous revision of the same sheet (.pdf) — typical values only; use to see revision lineage"),
 ]
 
 FIELD_LABELS = dict(review.FIELD_LABELS)
@@ -81,8 +84,14 @@ def reviewer_name(request: Request) -> str:
 
 
 def _claims_table(conn, sql, params=()) -> list[dict]:
+    """Evidence rows for templates: display value, doc type context, and whether this
+    claim was ever a reviewer's choice (even if later superseded by a newer one)."""
+    augmented = sql.replace("SELECT e.* FROM evidence_panel e", """SELECT e.*,
+                    sf.document_type AS doc_type,
+                    EXISTS (SELECT 1 FROM review_decisions pd WHERE pd.chosen_claim_id = e.claim_id) AS was_chosen
+                    FROM evidence_panel e JOIN source_files sf ON sf.id = e.source_file_id""", 1)
     out = []
-    for r in conn.execute(sql, params):
+    for r in conn.execute(augmented, params):
         row = dict(r)
         row["display"] = format_value(row["value_num"], row["value_text"], row["unit"])
         out.append(row)
@@ -134,13 +143,36 @@ def index(request: Request, conn=Depends(db_conn)):
     return templates.TemplateResponse(request, "index.html", dict(pubs=pubs))
 
 
+PUBLIC_LABELS_fr_note = None  # (see DATA_FIELD_FR_LABELS below: passport display labels only)
+
+# French display labels behind ?lang=fr on the public passport (label translation only;
+# source documents and stored values stay as published).
+DATA_FIELD_FR_LABELS = {
+    "recycled_content": "Contenu recyclé",
+    "material_carbon_intensity": "Intensité carbone du matériau",
+    "part_carbon_footprint": "Empreinte carbone de la pièce finie",
+    "net_mass": "Masse nette",
+    "aluminium_origin": "Origine de l'aluminium",
+    "substances_of_concern": "Substances préoccupantes",
+    "casting_country": "Pays de coulée",
+    "extrusion_location": "Lieu d'extrusion",
+    "country_of_manufacture": "Pays de fabrication",
+    "iso9001_status": "Statut ISO 9001",
+}
+
+
 @app.get("/passport/{product_code}", response_class=HTMLResponse)
 def public_passport(request: Request, product_code: str, conn=Depends(db_conn)):
     payload = review.public_passport(conn, product_code)
     if not payload:
         return templates.TemplateResponse(request, "passport_missing.html", dict(product_code=product_code),
                                           status_code=404)
-    return templates.TemplateResponse(request, "passport.html", dict(payload=payload))
+    lang = request.query_params.get("lang", "en")
+    if lang == "fr":
+        payload = dict(payload, fields=[dict(f, field=f["field"],
+                                             label_fr=DATA_FIELD_FR_LABELS.get(f["field"], f["label"]))
+                                        for f in payload["fields"]])
+    return templates.TemplateResponse(request, "passport.html", dict(payload=payload, lang=lang))
 
 
 @app.get("/passport/{product_code}/qr.svg")
@@ -224,9 +256,21 @@ def order_page(request: Request, ref: str, conn=Depends(db_conn), msg: str = "",
                                                ORDER BY e.field, e.claim_id""", (lot["lot_no"],))
         lots[lot["lot_no"]] = lot
     allocated = {a["lot_no"] for a in v["lot_allocations"]}
+    # Extraction binds requirements to an order by content match, but the match is an
+    # unconfirmed proposal until a reviewer confirms it here. needs_confirmation rows are
+    # unbound entirely (sales_order_id IS NULL); the order page must still surface them so a
+    # single-candidate-attributed requirement can be confirmed from where the reviewer stands.
+    unconfirmed = []
+    for r in v["requirements"]:
+        r = dict(r)
+        if r["match_status"] in ("matched", "needs_confirmation") and not r.get("confirmed_by"):
+            r["field_label"] = FIELD_LABELS.get(r["field"], r["field"])
+            r["scope_label"] = SCOPE_LABELS.get(r["required_scope"], r["required_scope"])
+            unconfirmed.append(r)
     return templates.TemplateResponse(request, "order.html", dict(
         v=v, reqs=reqs, claims=claims, product=dict(product) if product else None,
-        lots=lots, allocated=allocated, msg=msg, error=error))
+        lots=lots, allocated=allocated, msg=msg, error=error, unconfirmed=unconfirmed,
+        reassign_orders=[r["so_number"] for r in conn.execute("SELECT so_number FROM sales_orders ORDER BY so_number")]))
 
 
 @app.get("/review/sources/{file_id}")
@@ -271,9 +315,9 @@ def source_file(file_id: int, request: Request, conn=Depends(db_conn)):
                         row["file_name"], file_id, pno + 1, pages, score, snippet,
                         row["archive_path"]))
                 else:
-                    _log.warning("locator %r not matched in %s", locator, row["archive_path"])
+                    log.warning("locator %r not matched in %s", locator, row["archive_path"])
         except (OSError, ValueError, RuntimeError, ImportError) as e:
-            _log.warning("PDF locator render failed for %s: %s", row["archive_path"], e)
+            log.warning("PDF locator render failed for %s: %s", row["archive_path"], e)
     return FileResponse(path, filename=row["file_name"])
 
 
@@ -300,7 +344,7 @@ pre{{white-space:pre-wrap;font:14px/1.55 ui-monospace,Consolas,monospace;color:#
 
 
 @app.get("/review/suppliers/{code}", response_class=HTMLResponse)
-def supplier_page(request: Request, code: str, conn=Depends(db_conn)):
+def supplier_page(request: Request, code: str, conn=Depends(db_conn), msg: str = "", error: str = ""):
     s = conn.execute("SELECT * FROM suppliers WHERE code = ?", (code,)).fetchone()
     if not s:
         raise HTTPException(404, "no such supplier")
@@ -313,11 +357,21 @@ def supplier_page(request: Request, code: str, conn=Depends(db_conn)):
                                                WHERE e.subject_type = 'material_lot' AND e.subject_key = ?
                                                ORDER BY e.field, e.claim_id""", (lot["lot_no"],))
         lots.append(lot)
-    return templates.TemplateResponse(request, "supplier.html", dict(supplier=dict(s), claims=claims, lots=lots))
+    # Reviewer-asserted document lineage for every source the supplier's claims cite.
+    ids = [r["source_file_id"] for r in claims] + [l["source_file_id"] for lot in lots for l in lot["claims"]]
+    lineage_map = {}
+    for sid in set(ids):
+        if link := conn.execute("""SELECT sl.relation, sl.asserted_by, sl.asserted_at, sf.file_name
+                                   FROM source_lineage sl JOIN source_files sf ON sf.id = sl.src_id
+                                   WHERE sl.prev_id = ?""", (sid,)).fetchone():
+            lineage_map[sid] = dict(link)
+    return templates.TemplateResponse(request, "supplier.html", dict(
+        supplier=dict(s), claims=claims, lots=lots, lineage_map=lineage_map, msg=msg, error=error))
 
 
 @app.get("/review/products/{code}", response_class=HTMLResponse)
-def product_page(request: Request, code: str, conn=Depends(db_conn), msg: str = "", error: str = ""):
+def product_page(request: Request, code: str, conn=Depends(db_conn), msg: str = "", error: str = "",
+                 back: str = ""):
     product = conn.execute("SELECT * FROM products WHERE code = ?", (code,)).fetchone()
     if not product:
         raise HTTPException(404, "no such product")
@@ -332,24 +386,26 @@ def product_page(request: Request, code: str, conn=Depends(db_conn), msg: str = 
         d["chosen_label"] = claim_label(conn, d["chosen_claim_id"])
         decisions.append(d)
     return templates.TemplateResponse(request, "product.html", dict(
-        product=dict(product), claims=claims, decisions=decisions, msg=msg, error=error,
-        name=reviewer_name(request)))
+        product=dict(product), claims=claims, decisions=decisions, msg=msg, error=error, back=back,
+        name=reviewer_name(request), now=datetime.now().strftime("%Y-%m-%d %H:%M")))
 
 
 # --- import --------------------------------------------------------------------------------
 
 @app.get("/review/import", response_class=HTMLResponse)
-def import_form(request: Request):
+def import_form(request: Request, order: str = ""):
+    back = order if order and order.startswith("SO-") else None
     return templates.TemplateResponse(request, "import.html", dict(
         staged=STAGED_FILES, mode=extraction_mode(), llm_model=llm.model_name(),
-        result=None, error=None, archive_path=None))
+        result=None, error=None, archive_path=None, back_order=back))
 
 
 @app.post("/review/import", response_class=HTMLResponse)
-def import_run(request: Request, archive_path: str = Form(...), conn=Depends(db_conn)):
+def import_run(request: Request, archive_path: str = Form(...), order: str = Form(""), conn=Depends(db_conn)):
+    back = order if order and order.startswith("SO-") else None
     result, error = None, None
     if archive_path not in [p for _, p, _ in STAGED_FILES]:
-        error = "Only the two staged demo documents can be imported in this demo."
+        error = "Only the staged demo documents can be imported in this demo."
     else:
         try:
             result = live_import.import_file(conn, data_dir(), archive_path,
@@ -359,26 +415,78 @@ def import_run(request: Request, archive_path: str = Form(...), conn=Depends(db_
             error = f"Import failed: {e.__class__.__name__}: {e}"
     return templates.TemplateResponse(request, "import.html", dict(
         staged=STAGED_FILES, mode=extraction_mode(), llm_model=llm.model_name(),
-        result=result, error=error, archive_path=archive_path))
+        result=result, error=error, archive_path=archive_path, back_order=back))
 
 
 # --- actions ------------------------------------------------------------------------------------
 
+@app.post("/review/requirements/{requirement_id}/confirm-order")
+def confirm_order(request: Request, requirement_id: int, so_number: str = Form(...), conn=Depends(db_conn)):
+    name = reviewer_name(request) or "reviewer"
+    try:
+        review.confirm_requirement_order(conn, requirement_id, so_number, name)
+        msg = f"Confirmed: requirement tied to {so_number} by {name}."
+    except (LookupError, ValueError) as e:
+        msg = f"Could not confirm: {e}"
+    return _redirect(f"/review/orders/{so_number}", msg=msg)
+
+
+@app.post("/review/requirements/{requirement_id}/reassign")
+def reassign_order(request: Request, requirement_id: int, so_number: str = Form(...), conn=Depends(db_conn)):
+    name = reviewer_name(request) or "reviewer"
+    try:
+        review.confirm_requirement_order(conn, requirement_id, so_number, name)
+        msg = f"Reassigned: requirement moved to {so_number} by {name}."
+    except (LookupError, ValueError) as e:
+        msg = f"Could not reassign: {e}"
+    return _redirect(f"/review/orders/{so_number}", msg=msg)
+
+
+@app.post("/review/sources/lineage")
+def assert_lineage(request: Request, conn=Depends(db_conn), src_id: str = Form(...), prev_id: str = Form(...),
+                   back: str = Form("/review")):
+    name = reviewer_name(request) or "reviewer"
+
+    def as_int(x):
+        try:
+            return int(x)
+        except (TypeError, ValueError):
+            raise ValueError(f"not a source id: {x!r}")
+
+    try:
+        src, prev = as_int(src_id), as_int(prev_id)
+        if src == prev:
+            raise ValueError("a document cannot supersede itself")
+        s = conn.execute("SELECT file_name FROM source_files WHERE id = ?", (src,)).fetchone()
+        p = conn.execute("SELECT file_name FROM source_files WHERE id = ?", (prev,)).fetchone()
+        if not s or not p:
+            raise LookupError("unknown source id")
+        with conn:
+            conn.execute("""INSERT INTO source_lineage (src_id, prev_id, relation, asserted_by)
+                            VALUES (?,?, 'supersedes', ?)
+                            ON CONFLICT(src_id, prev_id, relation) DO NOTHING""", (src, prev, name))
+        msg = f"Lineage asserted: {s['file_name']} supersedes {p['file_name']} (by {name})."
+    except (LookupError, ValueError) as e:
+        msg = f"Could not assert lineage: {e}"
+    return _redirect(back, msg=msg)
+
+
 @app.post("/review/decisions")
 def decide(request: Request, conn=Depends(db_conn), claim_id: int = Form(...), note: str = Form(""),
-           corrected_value: str = Form("")):
+           corrected_value: str = Form(""), back: str = Form("")):
     name = reviewer_name(request) or "reviewer"
+    back_url = back if back.startswith("/review/") else "/review/products/AMB-230"
     try:
         original = claim_label(conn, claim_id)
         did = review.approve(conn, claim_id, name, note or None)
         if corrected_value.strip() and corrected_value.strip() != original_extract(conn, claim_id):
             new_id = review.correct(conn, claim_id, corrected_value.strip(), name, did)
-            msg = f"Approved with correction → decision #{did} now records {claim_label(conn, new_id)}."
+            msg = f"Approved with correction - decision #{did} now records {claim_label(conn, new_id)}."
         else:
             msg = f"Approved: {original}."
     except (LookupError, ValueError) as e:
         msg = f"Could not approve: {e}"
-    return _redirect("/review/products/AMB-230", msg=msg)
+    return _redirect(back_url, msg=msg)
 
 
 @app.post("/review/follow-ups")
@@ -412,8 +520,14 @@ def publish(request: Request, conn=Depends(db_conn)):
         error = f"Publish failed: {e}"
     base = os.environ.get("PASSPORT_PUBLIC_BASE_URL", "") or str(request.base_url).rstrip("/")
     share = passport_url(base, product["code"])
+    versions = [dict(r) for r in conn.execute(
+        """SELECT p.product_code AS product_code, p.version AS version, p.published_at AS published_at,
+                  p.published_by AS published_by, COUNT(pv.claim_id) AS n_fields
+           FROM passport_publications p LEFT JOIN published_fields pv ON pv.publication_id = p.id
+           WHERE p.product_code = ? GROUP BY p.id ORDER BY p.version DESC""", (product["code"],))]
     return templates.TemplateResponse(request, "publish.html", dict(
-        error=error, result=result, qr=passport_qr_svg(share) if result else None, share_url=share))
+        error=error, result=result, qr=passport_qr_svg(share) if result else None, share_url=share,
+        versions=versions))
 
 
 @app.get("/__health")

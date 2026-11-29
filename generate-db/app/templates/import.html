@@ -7,6 +7,14 @@
   {{ m.nav('import') }}
 </header>
 <main>
+  {% if back_order %}
+  <div class="crumbs"><a href="/review">Orders</a> › <a href="/review/orders/{{ back_order }}">{{ back_order }}</a> ›
+      <b>import evidence</b></div>
+  <p class="flash info">Importing for order <b>{{ back_order }}</b> — anything extracted here lands on
+     that order's page once its requirements are confirmed.</p>
+  {% else %}
+  <div class="crumbs"><a href="/review">Orders</a> › <b>import documents</b></div>
+  {% endif %}
   <section class="card">
     <h2>Import a staged live document</h2>
     <p class="muted small">Only the two demo documents are staged for this scenario. Extraction mode:
@@ -23,6 +31,7 @@
     <div class="import-row">
       <form method="post" action="/review/import">
         <input type="hidden" name="archive_path" value="{{ path }}">
+        {% if back_order %}<input type="hidden" name="order" value="{{ back_order }}">{% endif %}
         <button class="primary">Import</button>
       </form>
       <div>
@@ -53,7 +62,10 @@
         {% if result.claim_ids is defined and result.claim_ids %}
         <tr><th>Claims created</th><td>{{ result.claim_ids|length }} claims:
           {% for cid in result.claim_ids %}<span class="mono">{{ cid }}</span>{{ ", " if not loop.last }}{% endfor %}
-          <div class="muted small">View them in the supplier's lot tables: <a href="/review/suppliers/ALU">Alumarel page →</a></div></td></tr>
+          <div class="muted small">View them in the supplier's lot tables: <a href="/review/suppliers/ALU">Alumarel page →</a>
+          {% if back_order %}· <a href="/review/orders/{{ back_order }}">back to {{ back_order }} →</a>{% endif %}</div></td></tr>
+        {% elif back_order %}
+        <tr><th></th><td><a class="btn small" href="/review/orders/{{ back_order }}">Back to {{ back_order }} →</a></td></tr>
         {% endif %}
       </table>
     </div>

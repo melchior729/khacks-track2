@@ -145,8 +145,6 @@ def import_buyer_email(ctx: Ctx, archive_path: str, extractor: str) -> dict:
     for r in data["requirements"]:
         qty = r.get("quantity")
         cands = candidate_orders(ctx.conn, sender, body, qty, data["order_references"])
-        so = ctx.conn.execute("SELECT id FROM sales_orders WHERE so_number = ?", (cands[0],)).fetchone() \
-            if len(cands) == 1 else None
         scope_txt = {"material_lot": "per material lot used", "product": "for the product",
                      "order": "for the order", "supplier_typical": "as supplier typical values"}[r["required_scope"]]
         desc = (f"{FIELD_LABELS[r['field']]} {scope_txt}"
@@ -154,12 +152,12 @@ def import_buyer_email(ctx: Ctx, archive_path: str, extractor: str) -> dict:
                 + (", backed by supplier documentation" if r.get("requires_supplier_document") else "")
                 + f'. Buyer: "{norm(r["evidence_quote"])}"')
         rid = ensure(ctx.conn, "order_requirements", dict(source_file_id=sid, field=r["field"]), dict(
-            sales_order_id=so["id"] if so else None, match_status="matched" if so else "needs_confirmation",
-            match_candidates=json.dumps(cands), required_scope=r["required_scope"], quantity=qty,
+            sales_order_id=None, match_status="needs_confirmation", match_candidates=json.dumps(cands),
+            required_scope=r["required_scope"], quantity=qty,
             requires_supplier_document=int(bool(r.get("requires_supplier_document"))), description=desc,
             status="pending_review", extracted_by=by, source_locator="email body"))
         created.append(dict(requirement_id=rid, field=r["field"], scope=r["required_scope"],
-                            sales_order=cands[0] if so else None, candidates=cands))
+                            sales_order=None, candidates=cands))
     return dict(source_file_id=sid, new_source=True, extracted_by=by, requirements=created)
 
 

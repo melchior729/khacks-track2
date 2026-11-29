@@ -33,6 +33,17 @@
     {% else %}
     <p class="muted">Nothing published yet. Approve at least one field on the product page first.</p>
     {% endif %}
+    {% if versions %}
+    <div class="sep"></div>
+    <h3>Published history</h3>
+    <table class="small">
+      <tr><th>Version</th><th>When</th><th>Published by</th><th>Fields</th></tr>
+      {% for h in versions %}
+      <tr><td>v{{ h.version }}</td><td>{{ h.published_at }}</td><td>{{ h.published_by }}</td>
+          <td>{{ h.n_fields }}</td></tr>
+      {% endfor %}
+    </table>
+    {% endif %}
     <div class="sep"></div>
     <p><a href="/review/products/AMB-230">← back to evidence</a> · <a href="/review">orders</a></p>
   </section>

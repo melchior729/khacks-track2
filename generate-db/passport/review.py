@@ -10,7 +10,7 @@ from .extract import format_value, fraction, norm, number
 
 FIELD_LABELS = {
     "net_mass": "Net mass", "recycled_content": "Recycled content",
-    "material_carbon_intensity": "Aluminium carbon intensity", "part_carbon_footprint": "Carbon footprint per part",
+    "material_carbon_intensity": "Material carbon intensity", "part_carbon_footprint": "Carbon footprint per part",
     "aluminium_origin": "Origin of aluminium", "country_of_manufacture": "Country of manufacture",
     "material_lot_reference": "Material lot", "iso9001_status": "ISO 9001 status",
 }
@@ -57,7 +57,9 @@ def order_view(conn, ref: str) -> dict:
                col.source_locator AS po_source_locator
         FROM sales_order_lines sol LEFT JOIN customer_order_lines col ON col.id = sol.customer_order_line_id
         WHERE sol.sales_order_id = ?""", (so["id"],)).fetchall()
-    reqs = conn.execute("SELECT * FROM order_requirements WHERE sales_order_id = ?", (so["id"],)).fetchall()
+    reqs = conn.execute("""SELECT * FROM order_requirements
+                           WHERE sales_order_id = ? OR sales_order_id IS NULL
+                           ORDER BY id""", (so["id"],)).fetchall()
     return dict(
         so_number=so["so_number"], ack_date=so["ack_date"], acknowledgement=dict(file_name=so["file_name"], **_src(so)),
         customer_order=dict(customer_po=co["customer_po"], customer=co["customer_name"], po_date=co["po_date"],

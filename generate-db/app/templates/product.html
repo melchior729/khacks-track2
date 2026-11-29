@@ -10,7 +10,12 @@
   {% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
   {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
 
+  {% if back %}
+  <div class="crumbs"><a href="/review">Orders</a> › <a href="{{ back }}">back to order</a> ›
+      <b>{{ product.code }} evidence</b></div>
+  {% else %}
   <div class="crumbs"><a href="/review">Orders</a> › <b>{{ product.code }} evidence</b></div>
+  {% endif %}
 
   <section class="card">
     <h2>{{ product.code }} <span class="muted">{{ product.description }}</span></h2>
@@ -24,49 +29,73 @@
 
   <section class="card">
     <h2>Evidence panel — every claim opens its original</h2>
-    <p class="muted small">Approving a row records the reviewer's choice. Claims are never edited — the decision
-       points at the chosen claim and the losing claims stay visible.</p>
-    <table>
-      <tr><th>#</th><th>Field</th><th>Scope</th><th>Value</th><th>Status</th><th>Source (opens original)</th><th>Extracted by</th><th>Approve</th></tr>
-      {% for c in claims %}
-      <tr class="{{ 'approved' if c.is_approved }}">
-        <td class="num">{{ c.claim_id }}</td>
-        <td>{{ FIELD_LABELS.get(c.field, c.field) }}</td>
-        <td><span class="scope scope-{{ c.scope }}">{{ SCOPE_LABELS.get(c.scope, c.scope)|truncate(26) }}</span></td>
-        <td class="value">{{ c.display }}{% if c.value_num == 0 %} <span class="badge ok">legit zero</span>{% endif %}
-            {% if c.raw_value and c.raw_value != c.display %}<div class="raw">“{{ c.raw_value }}”</div>{% endif %}</td>
-        <td>{% if c.is_approved %}<span class="badge ok">approved</span>{% else %}<span class="muted">{{ c.review_status }}</span>{% endif %}</td>
-        <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td>
-        <td class="mode">{{ c.extracted_by }}</td>
-        <td>
-          {% if c.value_num is not none or c.value_text %}
-            {% if not c.is_approved %}
-            <form method="post" action="/review/decisions" class="inline-form">
-              <input type="hidden" name="claim_id" value="{{ c.claim_id }}">
-              <input class="corr" type="text" name="corrected_value" value="{{ c.display }}"
-                     title="This is what approval will record. If the source is wrong, edit the value here — the original claim stays on the record.">
-              <button class="small">Approve</button>
-            </form>
-            {% else %}<span class="ok">✓ approved</span>{% endif %}
-          {% else %}<span class="muted small">no value — follow-up only</span>{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </table>
+    <p class="muted small">One reportable value per field: approving a row records the reviewer's choice
+       for that field, and any earlier choice is marked <b>superseded</b> — nothing is deleted. Claims are
+       never edited; a correction is recorded as a corrected claim pointed to by the decision.</p>
 
-    <h2>Current decisions</h2>
+    {% set flds = claims | map(attribute='field') | unique | list %}
+    {% for fld in flds %}
+    {% set rowset = claims | selectattr('field', 'equalto', fld) | list %}
+    {% set chosen = rowset | selectattr('is_approved') | list %}
+    <div class="field-group">
+      <h3>{{ FIELD_LABELS.get(fld, fld) }}
+        {% if chosen %}<span class="badge ok">{{ chosen[0].display }} reporting</span>
+        {% else %}<span class="badge warn">no value chosen yet</span>{% endif %}</h3>
+      <table>
+        <tr><th>What it is</th><th>Scope</th><th>Value</th><th>Status</th><th>Source (opens original)</th><th>Extracted by</th><th>Approve</th></tr>
+        {% for c in rowset %}
+        <tr class="{{ 'approved' if c.is_approved }}">
+          <td class="what">{{ m.doc_context(c.doc_type) }}
+            <div class="muted small">{{ c.source_locator }}</div></td>
+          <td><span class="scope scope-{{ c.scope }}">{{ SCOPE_LABELS.get(c.scope, c.scope)|truncate(26) }}</span></td>
+          <td class="value">{{ c.display }}{% if c.value_num == 0 %} <span class="badge ok">legit zero</span>{% endif %}
+              {% if c.raw_value and c.raw_value != c.display %}<div class="raw">“{{ c.raw_value }}”</div>{% endif %}</td>
+          <td class="status">{{ m.evidence_status(c) }}</td>
+          <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td>
+          <td class="mode">{{ c.extracted_by }}</td>
+          <td>
+            {% if c.value_num is not none or c.value_text %}
+              {% if not c.is_approved %}
+              <form method="post" action="/review/decisions" class="inline-form">
+                <input type="hidden" name="claim_id" value="{{ c.claim_id }}">
+                {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+                <input class="corr" type="text" name="corrected_value" value="{{ c.display }}"
+                       title="This is what approval will record. If the source is wrong, edit the value here — the original claim stays on the record.">
+                <button class="small">Approve</button>
+              </form>
+              {% else %}<span class="ok">✓ chosen</span>{% endif %}
+            {% else %}<span class="muted small">no value — follow-up only</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% endfor %}
+
+    <h2>Decision trail</h2>
+    <p class="muted small">Every approval recorded for {{ product.code }}. The newest decision per field
+       is the live one; older ones remain on the record, marked superseded.</p>
     {% if not decisions %}<p class="muted">No approvals recorded yet.</p>{% endif %}
     <table class="small">
-      <tr><th>Decision</th><th>Field</th><th>Chosen claim</th><th>Reviewer</th><th>When</th></tr>
+      <tr><th>Decision</th><th>Field</th><th>Chosen claim</th><th>Reviewer</th><th>When</th><th>Status</th></tr>
       {% for d in decisions %}
-      <tr><td class="num">#{{ d.id }}</td><td>{{ FIELD_LABELS.get(d.field, d.field) }}</td>
-          <td>{{ d.chosen_label }}</td><td>{{ d.reviewer }}</td><td>{{ d.decided_at }}</td></tr>
+      <tr>
+        <td class="num">#{{ d.id }}</td>
+        <td>{{ FIELD_LABELS.get(d.field, d.field) }}</td>
+        <td>{{ d.chosen_label }}</td>
+        <td>{{ d.reviewer }}</td>
+        <td>{{ d.decided_at }}</td>
+        <td>{% if loop.first %}<span class="badge ok">current — picked value</span>
+            {% else %}<span class="muted">superseded</span>{% endif %}</td>
+      </tr>
       {% endfor %}
     </table>
     <div class="sep"></div>
     <form method="post" action="/review/publish">
-      <button class="primary">Publish approved fields → new public snapshot</button>
+      <button class="primary">Publish approved fields — new versioned public snapshot</button>
     </form>
+    <p class="muted small">Publishing freezes the chosen values as they are at <b>{{ now }}</b> into the
+       next public version; the buyer sees that version at the passport link.</p>
   </section>
 </main>
 {% endblock %}

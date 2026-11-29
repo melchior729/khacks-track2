@@ -21,7 +21,11 @@
           <td>{{ o.customer_name }} <span class="muted small">PO {{ o.customer_po }}</span></td>
           <td>{{ o.product_code }}</td>
           <td>{{ o.quantity|int }} {{ o.uom }}</td>
-          <td><a class="btn small" href="/review/orders/{{ o.so_number }}">Review →</a></td>
+          <td>
+            <a class="btn small" href="/review/orders/{{ o.so_number }}">Review →</a>
+            <a class="btn small ghostbtn" href="/review/import?order={{ o.so_number }}">Import →</a>
+            <a class="btn small ghostbtn" href="/review/products/{{ o.product_code }}?back=/review/orders/{{ o.so_number }}">Evidence →</a>
+          </td>
         </tr>
         {% endfor %}
       </table>
@@ -46,7 +50,7 @@
       <div class="sep"></div>
       <p class="muted small">Extraction mode next import will use: <b>{{ mode }}</b>
         {% if 'offline' in mode %}— set OPENAI_API_KEY etc. for the model path (see .env.example){% endif %}</p>
-      <p><a class="btn" href="/review/import">Import documents →</a></p>
+      <p><a class="btn" href="/review/import">Import documents (all orders) →</a></p>
       <div class="sep"></div>
       <h2>Publications</h2>
       {% if publications %}

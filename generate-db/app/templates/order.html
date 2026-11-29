@@ -10,7 +10,41 @@
   {% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
   {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
 
+  {% if unconfirmed %}
+  <div class="pending-attach">
+    <p><b>Fix or confirm order attribution</b></p>
+    {% for r in unconfirmed %}
+    <div class="attr-row">
+      <p class="small">
+        {% if r.match_status == 'matched' %}Extraction proposed <b>{{ v.so_number }}</b>
+        {{ r.field_label }} ({{ r.scope_label }}){% else %}Requirement #{{ r.id }} {{ r.field_label }}
+        {{ r.scope_label }}{% endif %}
+        <span class="muted">— bound by content match, not yet confirmed by a reviewer.</span>
+      </p>
+      <div class="actions">
+        <form method="post" action="/review/requirements/{{ r.id }}/confirm-order" class="inline-form">
+          <input type="hidden" name="so_number" value="{{ v.so_number }}">
+          <button class="small">Confirm {{ v.so_number }}</button>
+        </form>
+        <form method="post" action="/review/requirements/{{ r.id }}/reassign" class="inline-form">
+          <select name="so_number">{% for i in reassign_orders %}<option>{{ i }}</option>{% endfor %}</select>
+          <button class="small">Reassign →</button>
+        </form>
+      </div>
+      <p class="muted small">{{ r.description }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <div class="crumbs"><a href="/review">Orders</a> › <b>{{ v.so_number }}</b></div>
+
+  <div class="orderbar">
+    <a class="btn" href="/review/import?order={{ v.so_number }}">Import evidence for {{ v.so_number }} →</a>
+    {% if product %}
+    <a class="btn ghostbtn" href="/review/products/{{ product.code }}?back=/review/orders/{{ v.so_number }}">Evidence panel for {{ product.code }} →</a>
+    {% endif %}
+  </div>
 
   <div class="cols">
     <section class="card">
@@ -30,6 +64,22 @@
       {% if not reqs %}<p class="muted">None yet — import the buyer's follow-up email (Import → buyer follow-up).</p>{% endif %}
       {% for r in reqs %}
       <div class="req {{ 'open' if r.status == 'pending_review' }}">
+        {% if r.match_status == 'needs_confirmation' %}
+        <div class="attr-row">
+          <p class="badge warn" style="margin-bottom:.4rem">Unconfirmed import — this requirement is not yet
+            attached to any order. Confirm it belongs to {{ v.so_number }}:</p>
+          <div class="actions">
+            <form method="post" action="/review/requirements/{{ r.id }}/confirm-order" class="inline-form">
+              <input type="hidden" name="so_number" value="{{ v.so_number }}">
+              <button class="small primary">Confirm {{ v.so_number }} →</button>
+            </form>
+            <form method="post" action="/review/requirements/{{ r.id }}/reassign" class="inline-form">
+              <select name="so_number">{% for i in reassign_orders %}<option>{{ i }}</option>{% endfor %}</select>
+              <button class="small">Reassign →</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
         <p><b>{{ r.field_label }}</b> — required {{ r.scope_label }}
            {% if r.quantity %}· covers {{ r.quantity|int }} units{% endif %}</p>
         <p class="quote">“{{ r.description.split('Buyer: “')[-1].rstrip('”') }}”</p>
@@ -46,8 +96,10 @@
         </div>
         {% endfor %}
         {% if r.status == 'pending_review' %}
-        {% set already_requested = r.follow_ups | selectattr('request_type', 'equalto', 'material_allocation_record') | list %}
-        {% if not already_requested %}
+        {% set already_requested = r.follow_ups | selectattr('request_type', 'equalto', 'material_allocation_record') | selectattr('status', 'equalto', 'open') | list %}
+        {% if r.match_status == 'needs_confirmation' %}
+        <p class="muted small">Confirm the attribution above to unlock the Production follow-up.</p>
+        {% elif not already_requested %}
         <form method="post" action="/review/follow-ups" class="inline-form">
           <input type="hidden" name="requirement_id" value="{{ r.id }}">
           <label class="small">Note to Production <input name="note" placeholder="optional"></label>
@@ -81,21 +133,27 @@
     <section class="card">
       <h2>Product evidence: {{ product.code }}</h2>
       <p class="muted small">{{ product.description }}</p>
-      {% set nomeg = claims|selectattr('field', 'equalto', 'net_mass')|list %}
-      <h3>Weight: draft vs released</h3>
+      <h3>Weight: competing evidence, one reportable value</h3>
+      <p class="muted small">Approving a source makes its value the one reported for this product and
+         replaces the earlier choice for the same field. The passport can only carry one weight, so a
+         switching reviewer sees their previous pick marked superseded — never deleted.</p>
       <table>
-        <tr><th>Value</th><th>Source</th><th>Status</th><th>Approve?</th></tr>
+        <tr><th>What this row is</th><th>Value</th><th>Source (opens original)</th><th>Status</th><th>Approve?</th></tr>
         {% for c in claims if c.field == 'net_mass' %}
         <tr class="{{ 'approved' if c.is_approved }}">
-          <td class="value">{{ c.display }}{% if '1.24' in c.display %}<span class="badge warn">draft</span>
-              {% else %}<span class="badge ok">released spec</span>{% endif %}
-              <div class="raw">as written: “{{ c.raw_value }}”</div></td>
+          <td class="what">
+            {{ m.doc_context(c.doc_type) }}
+            <div class="muted small">{{ c.source_locator }}</div>
+          </td>
+          <td class="value">{{ c.display }}
+              <div class="raw">as written: “{{ c.raw_value }}”{% if c.as_of %} · dated {{ c.as_of }}{% endif %}</div></td>
           <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td>
-          <td>{{ 'approved' if c.is_approved else c.review_status }}</td>
+          <td class="status">{{ m.evidence_status(c) }}</td>
           <td>
             {% if not c.is_approved %}
             <form method="post" action="/review/decisions" class="inline-form">
               <input type="hidden" name="claim_id" value="{{ c.claim_id }}">
+              <input type="hidden" name="back" value="/review/orders/{{ v.so_number }}">
               <input class="corr" type="text" name="corrected_value" value="{{ c.display }}"
                      title="This is what approval will record. If the source is wrong, edit the value here — the original claim stays on the record.">
               <button class="small">Approve</button>
@@ -109,18 +167,21 @@
       {% set req_claims = claims|rejectattr('field', 'equalto', 'net_mass')|list %}
       <h3>Other product values (context)</h3>
       <table class="small">
-        <tr><th>Field</th><th>Scope</th><th>Claim</th><th>Value</th><th>Source</th></tr>
+        <tr><th>Field</th><th>What it is</th><th>Scope</th><th>Claim</th><th>Value</th><th>Source</th><th>Status</th></tr>
         {% for c in req_claims %}
         <tr class="{{ 'approved' if c.is_approved }}">
           <td>{{ FIELD_LABELS.get(c.field, c.field) }}</td>
+          <td>{{ m.doc_context(c.doc_type) }}</td>
           <td><span class="scope scope-{{ c.scope }}">{{ SCOPE_LABELS.get(c.scope, c.scope)|truncate(34) }}</span></td>
           <td class="num">{{ c.claim_id }}</td>
           <td class="value">{{ c.display }}{% if c.value_num == 0 %} <span class="badge ok">legitimate zero</span>{% endif %}</td>
           <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td>
+          <td class="status">{{ m.evidence_status(c) }}</td>
         </tr>
         {% endfor %}
       </table>
-      <p class="muted small">Full evidence panel with approve buttons: <a href="/review/products/{{ product.code }}">product page →</a></p>
+      <p class="muted small">Full evidence panel with approve-and-correct controls:
+         <a href="/review/products/{{ product.code }}?back=/review/orders/{{ v.so_number }}">evidence panel for {{ product.code }} →</a></p>
     </section>
   </div>
 </main>

@@ -12,12 +12,17 @@
       <table class="passport">
         {% for f in payload.fields %}
         <tr>
-          <th>{{ f.label }}</th>
+          <th>{{ (f.label_fr if lang == 'fr' else f.label) }}</th>
           <td class="value"><b>{{ f.display }}</b></td>
           <td class="src">{{ f.source or '' }}</td>
         </tr>
         {% endfor %}
       </table>
+      <p class="langsel">
+        <span class="muted small">Language:</span>
+        <a href="{{ request.url.include_query_params(lang='en') }}">EN</a> ·
+        <a href="{{ request.url.include_query_params(lang='fr') }}">FR</a>
+      </p>
       <p class="small muted">Every value above was approved by a named reviewer against the cited document type.
          This page serves the approved snapshot only; internal orders and original files are not public.</p>
     </section>

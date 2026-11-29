@@ -54,6 +54,15 @@
           <td class="src">{{ m.source_link(c.source_file_id, c.source_locator) }}</td></tr>
       {% endfor %}
     </table>
+    <h2>Document lineage (reviewer-asserted)</h2>
+    {% set lin = lineage_map.values()|list %}
+    {% if not lin %}<p class="muted">No supersession recorded for this supplier's documents.</p>{% endif %}
+    <table class="small">
+      {% for ln in lin %}
+      <tr><td><b>{{ ln.file_name }}</b> <span class="badge">supersedes source #{{ ln.prev_id }}</span>
+          <span class="muted small">asserted by {{ ln.asserted_by }} · {{ ln.asserted_at }}</span></td></tr>
+      {% endfor %}
+    </table>
   </section>
 </main>
 {% endblock %}

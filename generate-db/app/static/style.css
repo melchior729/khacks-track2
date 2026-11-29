@@ -97,9 +97,22 @@ label input, label select { display: block; width: 100%; max-width: 360px; paddi
   background: #fffdf7; border-radius: 8px; padding: .6rem .8rem; margin: .6rem 0; }
 
 /* import rows & result */
-.import-row { display: flex; gap: .9rem; align-items: center; padding: .7rem 0;
-  border-bottom: 1px dashed var(--line); }
+.import-row { display: flex; gap: .9rem; align-items: center; padding: .7rem 0;  border-bottom: 1px dashed var(--line); }
 .result { margin-top: 1rem; border-top: 2px solid var(--line); padding-top: .6rem; }
+
+/* per-order action bar */
+.orderbar { display: flex; gap: .6rem; margin: .4rem 0 1rem; flex-wrap: wrap; }
+.ghostbtn { background: #fff; color: var(--ink1, #1b2733); border: 1px solid var(--line); }
+
+/* row context labels */
+.docctx { display: inline-block; font-size: .8rem; background: #eef3fa; border: 1px solid #d5e2f2;
+  color: #2b5580; border-radius: 6px; padding: .05rem .5rem; }
+td.what { max-width: 260px; }
+td.what .muted { display: block; margin-top: .15rem; }
+.field-group { border: 1px solid var(--line); border-radius: 10px; padding: .7rem 1rem .2rem;
+  margin: .9rem 0; background: #fcfdff; }
+.field-group h3 { margin-top: .2rem; }
+td.status { white-space: nowrap; font-size: .85rem; }
 
 /* public passport */
 .pub main { max-width: 760px; }

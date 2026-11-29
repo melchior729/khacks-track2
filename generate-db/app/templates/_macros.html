@@ -2,7 +2,6 @@
 <nav>
   <a href="/review" class="{{ 'active' if active == 'dashboard' }}">Orders</a>
   <a href="/review/import" class="{{ 'active' if active == 'import' }}">Import</a>
-  <a href="/review/products/AMB-230" class="{{ 'active' if active == 'product' }}">AMB-230 evidence</a>
   <form method="post" action="/review/logout" class="inline"><button class="ghost">Sign out</button></form>
 </nav>
 {%- endmacro %}
@@ -25,4 +24,27 @@
   <td class="src">{{ source_link(c.source_file_id, c.source_locator) }}</td>
   <td class="mode">{{ c.extracted_by }}</td>
 </tr>
+{%- endmacro %}
+
+{% macro doc_context(doc_type) -%}
+{% set ctx_map = {
+  'product_spec_sheet': 'released spec sheet',
+  'order_acknowledgement': 'released spec as acknowledged on the order',
+  'passport_draft': 'internal DPP draft workbook',
+  'supplier_datasheet': 'supplier data sheet',
+  'mill_certificate': 'mill certificate',
+  'approved_supplier_list': 'approved supplier list',
+  'supplier_letter': 'supplier letter'
+} %}
+<span class="docctx">{{ ctx_map.get(doc_type, doc_type or '') }}</span>
+{%- endmacro %}
+
+{% macro evidence_status(c) -%}
+{% if c.is_approved %}
+<span class="badge ok">chosen - reports this value</span>
+{% elif c.was_chosen %}
+<span class="badge warn">superseded - earlier choice</span>
+{% else %}
+<span class="muted">candidate - awaiting reviewer</span>
+{%- endif %}
 {%- endmacro %}

@@ -373,6 +373,18 @@ SELECT c.id AS claim_id, c.subject_type, c.subject_key, c.field, c.scope,
                WHERE d.chosen_claim_id = c.id AND d.superseded_by IS NULL) AS is_approved
 FROM claims c JOIN source_files s ON s.id = c.source_file_id;
 
+-- Reviewer-asserted document lineage (Tier 1: asserted relations, never inferred).
+-- src_id supersedes prev_id: same document family, later revision.
+CREATE TABLE IF NOT EXISTS source_lineage (
+  id        INTEGER PRIMARY KEY,
+  src_id    INTEGER NOT NULL REFERENCES source_files(id),
+  prev_id   INTEGER NOT NULL REFERENCES source_files(id),
+  relation  TEXT NOT NULL DEFAULT 'supersedes',
+  asserted_by TEXT NOT NULL,
+  asserted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (src_id, prev_id, relation)
+);
+
 -- Same subject/field/scope, different known values across sources.
 CREATE VIEW IF NOT EXISTS claim_conflicts AS
 SELECT subject_type, subject_key, field, scope,
